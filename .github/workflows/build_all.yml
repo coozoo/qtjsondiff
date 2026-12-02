@@ -205,10 +205,12 @@ jobs:
           DEB_BUILD_OPTIONS=noddebs fakeroot debian/rules binary
           cp ../*.deb ./
           echo "DEB_PACK_NAME=$(ls *.deb|head -1|xargs -n 1 basename)" >> $GITHUB_OUTPUT
+          dpkg -c ./*.deb | grep -q "usr/bin/${{ steps.build.outputs.APP_NAME }}" || { echo "::error::No binary in the .deb"; exit 1; }
           # the AppImage is built again from clean, with the release config
           qmake6 CONFIG+=release PREFIX=/usr
           make clean
           make -j$(nproc)
+          ldd ${{ steps.build.outputs.APP_NAME }} | grep -q libQt6Widgets || { echo "::error::Not linked against Qt"; exit 1; }
           LRELEASE_BIN=$(dpkg -L qt6-l10n-tools | grep '/lrelease$' | head -n1)
           "$LRELEASE_BIN" $(ls *.pro)
           mkdir -p appdir/usr/bin
@@ -252,6 +254,13 @@ jobs:
           name: Qt_JSON_diff-x86_64.AppImage
           path: ./Qt_JSON_diff-x86_64.AppImage
           overwrite: true
+      - name: Archive Linux deb
+        if: matrix.config.os == 'ubuntu-22.04' && github.ref != 'refs/heads/main' && needs.create_release.outputs.build_lin == '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.buildlinux.outputs.DEB_PACK_NAME }}
+          path: ./${{ steps.buildlinux.outputs.DEB_PACK_NAME }}
+          overwrite: true
 
       # ---------------------------------------------------------------- macOS
       - name: get app version
@@ -281,6 +290,8 @@ jobs:
           chmod 777 MAC_build_RELEASE.sh
           ./MAC_build_RELEASE.sh
           ls -l
+          otool -L ${{ steps.buildosx.outputs.APP_NAME }}.app/Contents/MacOS/${{ steps.buildosx.outputs.APP_NAME }} | grep -q QtWidgets \
+            || { echo "::error::Not linked against Qt"; exit 1; }
           ZIP_NAME="$(ls ${{ steps.buildosx.outputs.APP_NAME }}_*.zip | head -n1)"
           DMG_NAME="$(ls ${{ steps.buildosx.outputs.APP_NAME }}_*.dmg | head -n1)"
           echo "zip found: $ZIP_NAME"
@@ -329,20 +340,19 @@ jobs:
       - name: Setup MSYS2 env
         if: matrix.config.os == 'windows-latest' && (github.ref == 'refs/heads/main' || needs.create_release.outputs.build_win == '1')
         uses: msys2/setup-msys2@v2
+        # UCRT64: MSYS2's MINGW64 lost Qt's image formats and translations (2026-11)
         with:
           msystem: MSYS
           install: >-
-            mingw-w64-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-toolchain
             base-devel
-            git
             p7zip
-            mingw-w64-x86_64-qt6-base
-            mingw-w64-x86_64-qt6-imageformats
-            mingw-w64-x86_64-qt6-translations
-            mingw-w64-x86_64-qt6-tools
-            mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-openssl
-            tar
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-imageformats
+            mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-translations
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-openssl
       - name: get app version
         if: matrix.config.os == 'windows-latest' && (github.ref == 'refs/heads/main' || needs.create_release.outputs.build_win == '1')
         run: |
@@ -353,34 +363,36 @@ jobs:
       - name: make 64 win app
         if: matrix.config.os == 'windows-latest' && (github.ref == 'refs/heads/main' || needs.create_release.outputs.build_win == '1')
         run: |
-          ls -l
-          pwd
-          set MSYSTEM=MINGW64
-          ROOTMSYS=/d/a/_temp/msys64/mingw64
+          set MSYSTEM=UCRT64
+          ROOTMSYS=/d/a/_temp/msys64/ucrt64
           export PATH=$ROOTMSYS/bin:$PATH
-          ls -l $ROOTMSYS/bin | grep qmake || echo "qmake not found"
           $ROOTMSYS/bin/qmake6 --version || echo "qmake failed to run"
           qmake6
           make -j$(nproc)
+          objdump -p release/${{ steps.buildwin.outputs.APP_NAME }}.exe | grep -iq "DLL Name: Qt6Widgets" \
+            || { echo "::error::Not linked against Qt"; exit 1; }
           rm -f release/*.o; rm -f release/*.cpp; rm -f release/*.h
           windeployqt6.exe release/${{ steps.buildwin.outputs.APP_NAME }}.exe
-          # windeployqt brings Qt alone; the MinGW DLLs Qt and its plugins load are named here.
-          # libcrypto and libssl: URLs are fetched over https
-          shopt -s nullglob
-          DLL_PATTERNS=(
-            "zlib*.dll" "libz-1*.dll" "libgcc*.dll" "libwinpthread*.dll" "libstdc*.dll"
-            "libdouble*.dll" "libicuin*.dll" "libicuuc*.dll" "libicudt*.dll"
-            "libpcre*.dll" "libzstd*.dll" "libharfbuzz*.dll" "libgraphite*.dll"
-            "libfreetype*.dll" "libb*.dll" "libpng*.dll" "libglib*.dll" "libintl*.dll"
-            "libiconv*.dll" "libcrypto*.dll" "libssl*.dll" "libmd4c*.dll"
-          )
-          for pattern in "${DLL_PATTERNS[@]}"; do
-            files=("$ROOTMSYS/bin"/$pattern)
-            if [ ${#files[@]} -gt 0 ]; then
-              cp -u "${files[@]}" release/
-            fi
+          # windeployqt brings Qt alone; the MinGW (UCRT) runtime and the libraries Qt and its
+          # plugins import come from MSYS2, followed to the end: a list by hand misses what a new
+          # Qt links. libssl and libcrypto by name: Qt's TLS backend may load them at runtime,
+          # and URLs are fetched over https
+          cp $ROOTMSYS/bin/libgcc_s_seh*.dll $ROOTMSYS/bin/libstdc++*.dll $ROOTMSYS/bin/libwinpthread*.dll release/
+          cp $ROOTMSYS/bin/libssl*.dll $ROOTMSYS/bin/libcrypto*.dll release/
+          while :; do
+            added=0
+            while IFS= read -r -d '' binary; do
+              for dll in $(objdump -p "$binary" | sed -n 's/^[[:space:]]*DLL Name: //p'); do
+                if [ ! -e "release/$dll" ] && [ -e "$ROOTMSYS/bin/$dll" ]; then
+                  cp "$ROOTMSYS/bin/$dll" release/
+                  echo "also: $dll (for $(basename "$binary"))"
+                  added=1
+                fi
+              done
+            done < <(find release \( -iname '*.dll' -o -iname '*.exe' \) -print0)
+            [ "$added" = 0 ] && break
           done
-          shopt -u nullglob
+          [ -e release/platforms/qwindows.dll ] || { echo "::error::No windows platform plugin"; exit 1; }
           mv release ${{ steps.buildwin.outputs.APP_NAME }}_${{ steps.buildwin.outputs.VER_TAG_NAME }}_WIN64; 7z -tzip a ${{ steps.buildwin.outputs.APP_NAME }}_${{ steps.buildwin.outputs.VER_TAG_NAME }}_WIN64.zip ./${{ steps.buildwin.outputs.APP_NAME }}_${{ steps.buildwin.outputs.VER_TAG_NAME }}_WIN64/
           ls -l
         shell: msys2 {0}
