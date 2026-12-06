@@ -11,6 +11,7 @@ Name: %{name}
 Version: %{version}
 Release: %{build_timestamp}%{?dist}
 Obsoletes: QTjsonDiff < 99999
+Provides: QTjsonDiff = %{version}-%{release}
 Source0: https://github.com/coozoo/qtjsondiff/archive/main.zip#/%{name}-%{version}.tar.gz
 
 
