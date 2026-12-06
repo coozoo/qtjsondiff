@@ -5,6 +5,7 @@
 ## Contents
 
 * [Summary](#summary)
+* [Support Ukraine](#support-ukraine)
 * [Installation](#installation)
 * [Build from sources](#build-from-sources)
    * [MAC OS](#mac-os)
@@ -68,6 +69,17 @@ JSON Compare View
 
 <img src="https://user-images.githubusercontent.com/25594311/104792301-9b805a80-57a6-11eb-8cd5-eae3e7ceb78d.png" width="60%"></img> 
 
+## Support Ukraine
+
+🇺🇦 Ukraine is fighting for its independence against an empire: russia's full-scale invasion, begun
+in 2022. If this program is useful to you, please consider helping Ukraine's defenders through
+[Come Back Alive](https://savelife.in.ua/en/donate-en/#donate-army-card-once), one of the
+largest and most trusted foundations supporting them.
+
+The program links to this section rather than to a fund directly: a link inside a binary can
+be swapped for a fake one by whoever repackages it, while this page is public and its history
+can be checked.
+
 ## Installation
 
 Precompiled RPMs (**Fedora**, **RHEL**, **Centos**, **OpenSuse**) can be found in COPR:
@@ -91,7 +103,11 @@ sudo apt update
 sudo apt-get install qtjsondiff
 ```
 
-**Debian**, **Ubuntu** and **some other Linux distros** may try precompiled and packed packages by linuxdeployqt available on releases page to use them don't forget install fuse system and make downloaded file executable.
+**Debian**, **Ubuntu** and **some other Linux distros** may try the AppImage (`Qt_JSON_diff-x86_64.AppImage`) available on releases page; to use it don't forget install fuse system and make downloaded file executable.
+
+### Updates
+
+A release build looks once a day whether a newer release is out (*Help → Look for updates once a day* turns it off; *Help → Check for updates...* asks at once). The AppImage updates itself in place: *Update now* downloads the new one, checks it against the checksum GitHub states and puts it over the old file. Other copies (Windows zip, macOS, the deb and RPM packages) are pointed to the release page; packages from COPR and the PPA update with the system. The AppImage also carries zsync update information, so AppImageUpdate, Gear Lever and the like can update it too.
 
 **Windows** zip archives available just extract and run exe file.
 
@@ -445,4 +461,4 @@ Use `[skip ci]` to intentionally skip the build and workflow runs.
     
     https://github.com/dridk/QJsonModel - I've used this model as basement
 
-    https://github.com/probonopd/linuxdeployqt - nice tool to deploy application on linux
+    https://github.com/probonopd/go-appimage - nice tool to deploy application on linux

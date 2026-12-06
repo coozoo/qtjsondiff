@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.coozoo.qtjsondiff</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Qt JSON diff</name>
+  <summary>View and compare JSON documents</summary>
+  <developer id="io.github.coozoo">
+    <name>Yuriy Kuzin</name>
+  </developer>
+  <description>
+    <p>
+      A tree viewer for JSON and a side-by-side diff of two JSON documents, built from two
+      reusable Qt widgets.
+    </p>
+    <ul>
+      <li>JSON from files, URLs (with method, headers and body given as a cURL command) or pasted text</li>
+      <li>Side-by-side comparison by full path or by parent and child, with array items matched by content or by a key</li>
+      <li>Tree and plain text views with search, and paths copied in jq form</li>
+      <li>Editing of keys, values and types</li>
+      <li>A command line to open one document or compare two</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">qtjsondiff.desktop</launchable>
+  <url type="homepage">https://github.com/coozoo/qtjsondiff</url>
+  <url type="bugtracker">https://github.com/coozoo/qtjsondiff/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://user-images.githubusercontent.com/25594311/104792301-9b805a80-57a6-11eb-8cd5-eae3e7ceb78d.png</image>
+      <caption>Two JSON documents compared</caption>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.98" date="2026-12-06"/>
+  </releases>
+</component>

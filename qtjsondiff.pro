@@ -34,7 +34,10 @@ SOURCES += main.cpp\
     qjsondiff.cpp \
     qjsonitem.cpp \
     qjsonmodel.cpp \
-    qjsoncontainer.cpp
+    qjsoncontainer.cpp \
+    update/download.cpp \
+    update/releasecheck.cpp \
+    update/updater.cpp
 
 HEADERS  += mainwindow.h \
     commandlineparser.h \
@@ -50,10 +53,17 @@ HEADERS  += mainwindow.h \
     qjsoncontainer.h \
     qjsondiff.h \
     qjsonitem.h \
-    qjsonmodel.h
+    qjsonmodel.h \
+    update/download.h \
+    update/releasecheck.h \
+    update/updater.h
 
 FORMS    += mainwindow.ui \
     preferences/preferencesdialog.ui
+
+# A build for a release knows which it is (CI sets it), so it can tell when there is a newer one
+RELEASE_TAG = $$(QTJSONDIFF_RELEASE_TAG)
+!isEmpty(RELEASE_TAG): DEFINES += QTJSONDIFF_RELEASE_TAG=\\\"$$RELEASE_TAG\\\"
 
 LIBS += -lz
 win32:RC_FILE = myapp.rc
@@ -72,7 +82,9 @@ icon.files += images/qtjsondiff.png
 icon.path += /usr/share/icons/hicolor/scalable/apps
 desktop.files += $${TARGET}.desktop
 desktop.path += /usr/share/applications/
-INSTALLS += binary translations icon desktop
+metainfo.files += io.github.coozoo.qtjsondiff.metainfo.xml
+metainfo.path = /usr/share/metainfo
+INSTALLS += binary translations icon desktop metainfo
 
 # Tests are opt-in: pass `CONFIG+=tests` to qmake to add the `check`
 # target. Release builds (build_all.yml) never set it, so the generated
@@ -92,7 +104,8 @@ tests {
         QT_QPA_PLATFORM=offscreen ./compare/tst_compare && \
         QT_QPA_PLATFORM=offscreen ./engine/tst_engine && \
         QT_QPA_PLATFORM=offscreen ./search/tst_search && \
-        QT_QPA_PLATFORM=offscreen ./httprequest/tst_httprequest
+        QT_QPA_PLATFORM=offscreen ./httprequest/tst_httprequest && \
+        ./releasecheck/tst_releasecheck
 
     QMAKE_EXTRA_TARGETS += check
 }

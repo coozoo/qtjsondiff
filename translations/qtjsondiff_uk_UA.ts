@@ -198,53 +198,53 @@ Available styles:
         <translation>Видалити цей заголовок</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="395"/>
+        <location filename="../httprequestconfigwidget.cpp" line="398"/>
         <source>Couldn&apos;t parse this as a cURL command. The form still shows the previous state.</source>
         <translation>Не вдалося захопити це як команду cURL. Форма все ще відображає попередній стан.</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="418"/>
+        <location filename="../httprequestconfigwidget.cpp" line="424"/>
         <source>Save request as cURL preset</source>
         <translation>Зберегти запит як налаштування cURL</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="420"/>
-        <location filename="../httprequestconfigwidget.cpp" line="441"/>
+        <location filename="../httprequestconfigwidget.cpp" line="426"/>
+        <location filename="../httprequestconfigwidget.cpp" line="447"/>
         <source>cURL preset (*.curl *.txt);;All files (*)</source>
         <translation>cURL налаштування (*.curl *.txt);;All files (*)</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="427"/>
+        <location filename="../httprequestconfigwidget.cpp" line="433"/>
         <source>Save failed</source>
         <translation>Помилка збереження</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="428"/>
+        <location filename="../httprequestconfigwidget.cpp" line="434"/>
         <source>Could not open %1 for writing:
 %2</source>
         <translation>Неможливо відкрити %1 для запису:
 %2</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="439"/>
+        <location filename="../httprequestconfigwidget.cpp" line="445"/>
         <source>Load request from cURL preset</source>
         <translation>Завантажити запит із налаштування cURL</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="448"/>
-        <location filename="../httprequestconfigwidget.cpp" line="459"/>
+        <location filename="../httprequestconfigwidget.cpp" line="454"/>
+        <location filename="../httprequestconfigwidget.cpp" line="465"/>
         <source>Load failed</source>
         <translation>Помилка завантаження</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="449"/>
+        <location filename="../httprequestconfigwidget.cpp" line="455"/>
         <source>Could not open %1 for reading:
 %2</source>
         <translation>Неможливо відкрити %1 для читання:
 %2</translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="460"/>
+        <location filename="../httprequestconfigwidget.cpp" line="466"/>
         <source>The file at %1 doesn&apos;t parse as a cURL command.</source>
         <translation>Файл %1 не читається як команда cURL.</translation>
     </message>
@@ -280,6 +280,169 @@ Available styles:
         <location filename="../mainwindow.ui" line="104"/>
         <source>Preferences</source>
         <translation>Налаштування</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="256"/>
+        <source>&amp;Help</source>
+        <translation>&amp;Довідка</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="262"/>
+        <source>&amp;About</source>
+        <translation>&amp;Про програму</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="264"/>
+        <source>Check for &amp;updates...</source>
+        <translation>Перевірити &amp;оновлення...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="272"/>
+        <source>Look for updates once a &amp;day</source>
+        <translation>Шукати оновлення раз на &amp;день</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="278"/>
+        <source>Report a &amp;problem</source>
+        <translation>Повідомити про &amp;проблему</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="279"/>
+        <source>Support &amp;Ukraine</source>
+        <translation>Підтримати &amp;Україну</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="281"/>
+        <source>About &amp;Qt</source>
+        <translation>Про &amp;Qt</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="291"/>
+        <source>Version %1 is available</source>
+        <translation>Доступна версія %1</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="292"/>
+        <source>Update to version %1...</source>
+        <translation>Оновити до версії %1...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="304"/>
+        <location filename="../mainwindow.cpp" line="313"/>
+        <location filename="../mainwindow.cpp" line="364"/>
+        <source>Check for updates</source>
+        <translation>Перевірка оновлень</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="305"/>
+        <source>This is the latest version, %1.</source>
+        <translation>Це найновіша версія, %1.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="313"/>
+        <source>Could not find out about newer versions: %1</source>
+        <translation>Не вдалося дізнатися про новіші версії: %1</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="318"/>
+        <source>What is new, and how to get it</source>
+        <translation>Що нового і як це отримати</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="341"/>
+        <source>About</source>
+        <translation>Про...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="346"/>
+        <source>Viewer and diff of JSON: files, URLs or pasted text.</source>
+        <translation>Перегляд і порівняння JSON: файли, URL або вставлений текст.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="347"/>
+        <source>Creator: </source>
+        <translation>Створено: </translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="348"/>
+        <source>Compiled with Qt: </source>
+        <translation>Зібрано з Qt: </translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="349"/>
+        <source>Runtime Qt: </source>
+        <translation>Qt під час виконання: </translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="350"/>
+        <source>Release: </source>
+        <translation>Реліз: </translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="351"/>
+        <source>Project sources: </source>
+        <translation>Сирці проекта: </translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="353"/>
+        <source>&lt;a href=&quot;%1&quot;&gt;Support Ukraine&lt;/a&gt; in its fight for independence against the empire.</source>
+        <translation>&lt;a href=&quot;%1&quot;&gt;Підтримайте Україну&lt;/a&gt; у боротьбі за незалежність проти імперії.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="365"/>
+        <source>This copy was not built for a release (it is a development build or a distribution&apos;s package), so it cannot tell how new it is. The releases are &lt;a href=&quot;%1&quot;&gt;here&lt;/a&gt;.</source>
+        <translation>Цю копію зібрано не для випуску (це збірка для розробки або пакет дистрибутива), тож вона не може сказати, наскільки вона нова. Випуски - &lt;a href=&quot;%1&quot;&gt;тут&lt;/a&gt;.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="385"/>
+        <source>Version %1</source>
+        <translation>Версія %1</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="391"/>
+        <source>Version %1 of %2 is out, made on %3. This one is %4, of %5.</source>
+        <translation>Вийшла версія %1 програми %2, зібрана %3. Ця - %4, від %5.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="399"/>
+        <source>No notes came with it.</source>
+        <translation>Опису змін немає.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="406"/>
+        <source>Update now</source>
+        <translation>Оновити зараз</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="415"/>
+        <source>Open the release page</source>
+        <translation>Відкрити сторінку випуску</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="420"/>
+        <source>Skip this version</source>
+        <translation>Пропустити цю версію</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="421"/>
+        <source>Later</source>
+        <translation>Пізніше</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="450"/>
+        <location filename="../mainwindow.cpp" line="459"/>
+        <source>Update</source>
+        <translation>Оновлення</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="450"/>
+        <source>Version %1 is in place. Restart now to use it?</source>
+        <translation>Версію %1 встановлено. Перезапустити зараз, щоб нею користуватися?</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="459"/>
+        <source>Could not start %1. Start it by hand, or take the new version from the release page.</source>
+        <translation>Не вдалося запустити %1. Запустіть його вручну або завантажте нову версію зі сторінки випуску.</translation>
     </message>
 </context>
 <context>
@@ -484,14 +647,14 @@ Available styles:
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="146"/>
-        <location filename="../qjsoncontainer.cpp" line="1092"/>
+        <location filename="../qjsoncontainer.cpp" line="1201"/>
         <source>Show Json Text</source>
         <translation>Показати Json текст</translation>
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="130"/>
         <location filename="../qjsoncontainer.cpp" line="131"/>
-        <location filename="../qjsoncontainer.cpp" line="1306"/>
+        <location filename="../qjsoncontainer.cpp" line="1415"/>
         <source>Expand</source>
         <translation>Розгорнути</translation>
     </message>
@@ -542,41 +705,61 @@ Available styles:
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="239"/>
-        <location filename="../qjsoncontainer.cpp" line="1599"/>
+        <location filename="../qjsoncontainer.cpp" line="1735"/>
         <source>Configure HTTP request (headers, method, body).
 Applied only when the address is a URL.</source>
         <translation>Налаштуйте HTTP-запит (заголовки, метод, тіло).
 Застосовується лише тоді, коли адреса є URL-адресою.</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1062"/>
-        <location filename="../qjsoncontainer.cpp" line="2045"/>
+        <location filename="../qjsoncontainer.cpp" line="403"/>
+        <source>Applying diff to tree: 0 / %1 nodes</source>
+        <translation>Застосування відмінностей до дерева: 0 / %1 вузлів</translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="417"/>
+        <source>Applying diff to tree: %1 / %2 nodes · %3 mismatch rows inserted</source>
+        <translation>Застосування відмінностей до дерева: %1 / %2 вузлів · вставлено рядків розбіжностей: %3</translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="425"/>
+        <source>Applying diff to tree: %1 / %2 nodes</source>
+        <translation>Застосування відмінностей до дерева: %1 / %2 вузлів</translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="458"/>
+        <source>Applied: walk %1 · yields %2 · finished %3 · dataUpdated %4</source>
+        <translation>Застосовано: обхід %1 · передач керування %2 · завершено %3 · dataUpdated %4</translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="1171"/>
+        <location filename="../qjsoncontainer.cpp" line="2189"/>
         <source>Start of json has been reached! Next item will be from the end</source>
         <translation>Досягнуто початку! Наступний елемент буде з кінця</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1062"/>
-        <location filename="../qjsoncontainer.cpp" line="2045"/>
+        <location filename="../qjsoncontainer.cpp" line="1171"/>
+        <location filename="../qjsoncontainer.cpp" line="2189"/>
         <source>End of json has been reached! Next item will be from the start</source>
         <translation>Досягнуто кінця! Наступний елемент буде з початку</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1072"/>
+        <location filename="../qjsoncontainer.cpp" line="1181"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=red&gt;Text Not Found!&lt;/font&gt;&lt;/b&gt;</source>
         <translation>&lt;b&gt;&lt;font &quot;color&quot;=red&gt;Текст не знайдено!&lt;/font&gt;&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1103"/>
+        <location filename="../qjsoncontainer.cpp" line="1212"/>
         <source>Show Json View</source>
         <translation>Показати Json дерево</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1118"/>
+        <location filename="../qjsoncontainer.cpp" line="1227"/>
         <source>Open File</source>
         <translation>Відкрити файл</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1119"/>
+        <location filename="../qjsoncontainer.cpp" line="1228"/>
         <source>Files (*.json *.jsn *.txt);;All Files (*)</source>
         <translation>Файли (*.json *.jsn *.txt);;Всі файли (*)</translation>
     </message>
@@ -651,51 +834,51 @@ Applied only when the address is a URL.</source>
         <translation>Скопіювати форматований Json обране</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="633"/>
+        <location filename="../qjsoncontainer.cpp" line="742"/>
         <source>-&gt;|</source>
         <translation>-&gt;|</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="635"/>
-        <location filename="../qjsoncontainer.cpp" line="636"/>
+        <location filename="../qjsoncontainer.cpp" line="744"/>
+        <location filename="../qjsoncontainer.cpp" line="745"/>
         <source>Go to Next Diff</source>
         <translation>Йти до наступної різниці</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="638"/>
+        <location filename="../qjsoncontainer.cpp" line="747"/>
         <source>|&lt;-</source>
         <translation>|&lt;-</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="640"/>
-        <location filename="../qjsoncontainer.cpp" line="641"/>
+        <location filename="../qjsoncontainer.cpp" line="749"/>
+        <location filename="../qjsoncontainer.cpp" line="750"/>
         <source>Go to Previous Diff</source>
         <translation>Йти до попередньої різниці</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1182"/>
+        <location filename="../qjsoncontainer.cpp" line="1291"/>
         <source>&lt;b&gt;&lt;font color=&apos;red&apos;&gt;JSON parse error:&lt;/font&gt;&lt;/b&gt; </source>
         <translation>&lt;b&gt;&lt;font color=&apos;red&apos;&gt;Помилка розбору JSON:&lt;/font&gt;&lt;/b&gt; </translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1610"/>
+        <location filename="../qjsoncontainer.cpp" line="1746"/>
         <source>Configure HTTP request (headers, method, body).
 Custom request active: %1, %2 header(s)%3.</source>
         <translation>Налаштуйте HTTP-запит (заголовки, метод, тіло).
 Спеціалізований запит: %1, %2 заголовки%3.</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1616"/>
+        <location filename="../qjsoncontainer.cpp" line="1752"/>
         <source>, body set</source>
         <translation>, тіло встановлене</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="2058"/>
+        <location filename="../qjsoncontainer.cpp" line="2202"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=green&gt;Documents identical!&lt;/font&gt;&lt;/b&gt;</source>
         <translation>&lt;b&gt;&lt;font &quot;color&quot;=green&gt;Документи ідентичні!&lt;/font&gt;&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="2063"/>
+        <location filename="../qjsoncontainer.cpp" line="2207"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=yellow&gt;Start Comparison!&lt;/font&gt;&lt;/b&gt;</source>
         <translation>&lt;b&gt;&lt;font &quot;color&quot;=yellow&gt;Запустіть порівняння!&lt;/font&gt;&lt;/b&gt;</translation>
     </message>
@@ -736,7 +919,7 @@ It can be helpful for comparison when order does not relevant</source>
         <translation>Пошук чутливий до регістру</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1297"/>
+        <location filename="../qjsoncontainer.cpp" line="1406"/>
         <source>Collapse</source>
         <translation>Згорнути</translation>
     </message>
@@ -746,7 +929,7 @@ It can be helpful for comparison when order does not relevant</source>
         <translation>Шукати попередній</translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="644"/>
+        <location filename="../qjsoncontainer.cpp" line="753"/>
         <source>Amount of Differences (without root objects/arrays, means values only)</source>
         <translation>Кількість відмінностей (без кореневих об&apos;єктів/масивів, тобто тільки значення)</translation>
     </message>
@@ -866,44 +1049,44 @@ side-by-side reading.</source>
         <translation>Підготовка</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="711"/>
+        <location filename="../qjsondiff.cpp" line="716"/>
         <source>Running comparison</source>
         <translation>Відбувається порівняння</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="716"/>
+        <location filename="../qjsondiff.cpp" line="721"/>
         <source>%1… (%2s)</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="887"/>
+        <location filename="../qjsondiff.cpp" line="892"/>
         <source>Push to right</source>
         <translation>Записати вправо</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="888"/>
+        <location filename="../qjsondiff.cpp" line="893"/>
         <source>Push selected row into the matching row on the right side (overwrites)</source>
         <translation>Записати обраний рядок в відповідний рядок правої сторони (перезапис)</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="894"/>
+        <location filename="../qjsondiff.cpp" line="899"/>
         <source>Push to left</source>
         <translation>Записати в ліво</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="895"/>
+        <location filename="../qjsondiff.cpp" line="900"/>
         <source>Push selected row into the matching row on the left side (overwrites)</source>
         <translation>Записати обраний рядок в відповідний рядок лівої сторони (перезапис)</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="902"/>
-        <location filename="../qjsondiff.cpp" line="909"/>
+        <location filename="../qjsondiff.cpp" line="907"/>
+        <location filename="../qjsondiff.cpp" line="914"/>
         <source>Delete here</source>
         <translation>Видалити тут</translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="903"/>
-        <location filename="../qjsondiff.cpp" line="910"/>
+        <location filename="../qjsondiff.cpp" line="908"/>
+        <location filename="../qjsondiff.cpp" line="915"/>
         <source>Remove the selected row from this side. If it had a peer on the other side, the peer becomes NotPresent.</source>
         <translation>Видалити обраний рядок з цієї сторони. Якщо є пов&apos;язаний елемент з іншої сторони, він стане відсутній.</translation>
     </message>
@@ -934,6 +1117,69 @@ side-by-side reading.</source>
         <location filename="../qjsonmodel.cpp" line="47"/>
         <source>Value</source>
         <translation>Значення</translation>
+    </message>
+</context>
+<context>
+    <name>ReleaseCheck</name>
+    <message>
+        <location filename="../update/releasecheck.cpp" line="147"/>
+        <source>The answer about the latest release could not be read.</source>
+        <translation>Не вдалося прочитати відповідь про останній випуск.</translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <location filename="../update/download.cpp" line="22"/>
+        <source>Neither the size nor a checksum of %1 is known: it can&apos;t be checked</source>
+        <translation>Невідомі ні розмір, ні контрольна сума %1: його не можна перевірити</translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="28"/>
+        <location filename="../update/download.cpp" line="50"/>
+        <location filename="../update/download.cpp" line="73"/>
+        <source>Could not write %1: %2</source>
+        <translation>Не вдалося записати %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="39"/>
+        <source>Stop</source>
+        <translation>Зупинити</translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="81"/>
+        <source>nothing came for a minute</source>
+        <translation>хвилину нічого не надходило</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="78"/>
+        <source>Update</source>
+        <translation>Оновлення</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="95"/>
+        <source>%1 cannot be changed here. Download the new version from the release page instead.</source>
+        <translation>Тут не можна змінити %1. Завантажте нову версію зі сторінки випуску.</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="107"/>
+        <source>Downloading %1...</source>
+        <translation>Завантаження %1...</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="115"/>
+        <source>The download failed: %1</source>
+        <translation>Завантаження не вдалося: %1</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="117"/>
+        <source>The downloaded file is not the one released (its checksum differs), so it was thrown away. Try again later, or take it from the release page.</source>
+        <translation>Завантажений файл не той, що випущено (контрольна сума інша), тому його відкинуто. Спробуйте пізніше або візьміть його зі сторінки випуску.</translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="131"/>
+        <source>Could not put the new version in place of %1.</source>
+        <translation>Не вдалося поставити нову версію на місце %1.</translation>
     </message>
 </context>
 </TS>

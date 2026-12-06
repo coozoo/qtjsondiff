@@ -46,6 +46,8 @@ jobs:
       build_mac_zip: ${{ steps.set_flags.outputs.build_mac_zip }}
       build_win: ${{ steps.set_flags.outputs.build_win }}
       build_lin: ${{ steps.set_flags.outputs.build_lin }}
+      # the release's tag as GitHub names it, for the program to know which release it is
+      release_tag: ${{ steps.build.outputs.VER_TAG_NAME }}_${{ github.ref }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -125,6 +127,10 @@ jobs:
     name: Build release
     needs: create_release
     runs-on: ${{ matrix.config.os }}
+    env:
+      # built into the program (see qtjsondiff.pro): a release then tells when a newer one is
+      # out; artifacts of other branches are no releases and never ask
+      QTJSONDIFF_RELEASE_TAG: ${{ github.ref == 'refs/heads/main' && needs.create_release.outputs.release_tag || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -164,7 +170,7 @@ jobs:
           mkdir -p ~/apt-cache/partial
           echo "Dir::Cache::Archives \"$HOME/apt-cache\";" | sudo tee /etc/apt/apt.conf.d/99downloads-kept
           sudo apt-get update -qq
-          sudo apt-get -y install debhelper dput devscripts fakeroot qt6-base-dev libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libgl1-mesa-dev libssl-dev zlib1g-dev libfuse2 qt6-image-formats-plugins
+          sudo apt-get -y install debhelper dput devscripts fakeroot zsync qt6-base-dev qt6-qpa-plugins libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libgl1-mesa-dev libssl-dev zlib1g-dev libfuse2 qt6-image-formats-plugins xvfb
           # versions no longer on the mirror go; the rest readable for the cache to be saved
           sudo apt-get autoclean -qq
           sudo chown -R "$(id -u):$(id -g)" ~/apt-cache
@@ -214,16 +220,41 @@ jobs:
           LRELEASE_BIN=$(dpkg -L qt6-l10n-tools | grep '/lrelease$' | head -n1)
           "$LRELEASE_BIN" $(ls *.pro)
           mkdir -p appdir/usr/bin
+          # main.cpp looks for the translations beside the program
           cp translations/*.qm appdir/usr/bin/
           cp ${{ steps.build.outputs.APP_NAME }} appdir/usr/bin/${{ steps.build.outputs.APP_NAME }}
-          mkdir -p appdir/usr/share/icons/
-          cp qtjsondiff.png appdir/usr/share/icons/
+          mkdir -p appdir/usr/share/icons/hicolor/256x256/apps
+          cp images/qtjsondiff.png appdir/usr/share/icons/hicolor/256x256/apps/${{ steps.build.outputs.APP_NAME }}.png
           mkdir -p appdir/usr/share/applications/
           cp *.desktop appdir/usr/share/applications/
-          wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage"
-          chmod a+x linuxdeployqt-continuous-x86_64.AppImage
-          ./linuxdeployqt-continuous-x86_64.AppImage appdir/usr/share/applications/*.desktop -appimage -qmake=$(command -v qmake6)
-          cp ./Qt_JSON_diff*.AppImage ./Qt_JSON_diff-x86_64.AppImage
+          mkdir -p appdir/usr/share/metainfo
+          cp *.metainfo.xml appdir/usr/share/metainfo/
+          # go-appimage (as androidprocmon and trackrideviz), linuxdeployqt is no longer kept up.
+          # Plain deploy, not -s: what the AppImage exclude list names (glibc, libGL and GLX, X11)
+          # comes from the system, where it fits the graphics driver
+          wget -c -nv https://github.com/$(wget -q https://github.com/probonopd/go-appimage/releases/expanded_assets/continuous -O - | grep "appimagetool-.*-x86_64.AppImage" | head -n 1 | cut -d '"' -f 2)
+          chmod +x appimagetool-*.AppImage
+          # the folder holding Qt's plugins/; not whatever QTDIR the machine has
+          QTDIR=/usr/lib/x86_64-linux-gnu/qt6 ./appimagetool-*.AppImage deploy appdir/usr/share/applications/*.desktop
+          find appdir -name 'libqxcb.so' | grep -q . || { echo "::error::No xcb platform plugin in the AppImage"; exit 1; }
+          # Qt finds the plugins only when AppRun tells it where they are
+          python3 tools/appimage/patch-apprun.py appdir/AppRun
+          VERSION=${{ steps.build.outputs.VER_TAG_NAME }} ./appimagetool-*.AppImage ./appdir
+          mv Qt_JSON_diff-*-x86_64.AppImage ./Qt_JSON_diff-x86_64.AppImage
+          # it has to start on a display: still running after 15 s, it did (timeout ends it with 124);
+          # one that cannot load its display plugin aborts at once
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a timeout 15 ./Qt_JSON_diff-x86_64.AppImage
+          rc=$?
+          set -e
+          [ "$rc" -eq 124 ] || { echo "::error::The AppImage did not start (exit code $rc)"; exit 1; }
+          # AppImage updaters take the .zsync from the latest release and fetch only the changed
+          # parts; the embedded information names the file with its version, so the name it has
+          # now goes in, and the .zsync is made from the final file
+          rm -f Qt_JSON_diff-*-x86_64.AppImage.zsync
+          python3 tools/appimage/set-update-info.py Qt_JSON_diff-x86_64.AppImage \
+            "gh-releases-zsync|${GITHUB_REPOSITORY%%/*}|${GITHUB_REPOSITORY#*/}|latest|Qt_JSON_diff-x86_64.AppImage.zsync"
+          zsyncmake -u Qt_JSON_diff-x86_64.AppImage -o Qt_JSON_diff-x86_64.AppImage.zsync Qt_JSON_diff-x86_64.AppImage
           ls -l
       - name: Upload Release Asset Linux AppImage
         if: matrix.config.os == 'ubuntu-22.04' && github.ref == 'refs/heads/main'
@@ -235,6 +266,16 @@ jobs:
           upload_url: ${{ needs.create_release.outputs.upload_url }}
           asset_path: ./Qt_JSON_diff-x86_64.AppImage
           asset_name: Qt_JSON_diff-x86_64.AppImage
+          asset_content_type: application/octet-stream
+      - name: Upload Release Asset Linux AppImage zsync
+        if: matrix.config.os == 'ubuntu-22.04' && github.ref == 'refs/heads/main'
+        uses: shogo82148/actions-upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create_release.outputs.upload_url }}
+          asset_path: ./Qt_JSON_diff-x86_64.AppImage.zsync
+          asset_name: Qt_JSON_diff-x86_64.AppImage.zsync
           asset_content_type: application/octet-stream
       - name: Upload deb to release
         if: matrix.config.os == 'ubuntu-22.04' && github.ref == 'refs/heads/main'

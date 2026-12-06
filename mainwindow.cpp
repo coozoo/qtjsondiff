@@ -5,6 +5,36 @@
 #include "preferences/preferences.h"
 #include "preferences/preferencesdialog.h"
 #include "httprequestconfig.h"
+#include "update/updater.h"
+
+#include <QApplication>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QLocale>
+#include <QMenu>
+#include <QMenuBar>
+#include <QProcess>
+#include <QPushButton>
+#include <QSettings>
+#include <QTextBrowser>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <QVersionNumber>
+
+namespace
+{
+const char kRepository[] = "https://github.com/coozoo/qtjsondiff";
+const char kIssues[] = "https://github.com/coozoo/qtjsondiff/issues";
+// to the README, which anyone can check, not to a fund: a link in the program could be swapped
+const char kSupportUkraine[] = "https://github.com/coozoo/qtjsondiff#support-ukraine";
+// settings of the update check
+const char kCheckForUpdates[] = "updates/check";
+const char kLastUpdateCheck[] = "updates/lastCheck";
+const char kSkippedRelease[] = "updates/skipped";
+}
 
 // Parse a cURL command string and hand the config to the given
 // container. Text can be inline (from --config) or file-loaded
@@ -59,7 +89,7 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->tabWidget->setTabPosition(static_cast<QTabWidget::TabPosition>(PREF_INST->tabsPosition));
     //ui->tabWidget->setTabPosition(QTabWidget::TabPosition::East);
     ui->openLast_action->setChecked(PREF_INST->restoreOnStart);
-    //hide statusbar I'm not using it :)
+    // only a newer release shows in the status bar
     ui->statusBar->hide();
     connect(ui->openLast_action, &QAction::toggled, this, &MainWindow::openLast_action_toggled);
 
@@ -95,6 +125,8 @@ MainWindow::MainWindow(QWidget *parent) :
 
     restoreGeometry(PREF_INST->mainWindowGeometry);
     restoreState(PREF_INST->mainWindowState);
+
+    createHelpMenu();
 }
 
 void MainWindow::loadLastPathsIfEnabled()
@@ -216,4 +248,217 @@ void MainWindow::actionPreferences_triggered()
     ui->tabWidget->setTabPosition(static_cast<QTabWidget::TabPosition>(PREF_INST->tabsPosition));
     messageJsonCont->showJsonButtonPosition();
     differ->showJsonButtonPosition();
+}
+
+void MainWindow::createHelpMenu()
+{
+    // Help menu (as in trackrideviz and androidprocmon)
+    QMenu *helpMenu = ui->menuBar->addMenu(tr("&Help"));
+    const auto addLink = [this, helpMenu](const QIcon &icon, const QString &text, const char *url)
+    {
+        connect(helpMenu->addAction(icon, text), &QAction::triggered, this,
+                [url]() { QDesktopServices::openUrl(QUrl(QString::fromLatin1(url))); });
+    };
+    connect(helpMenu->addAction(QIcon::fromTheme("help-about"), tr("&About")), &QAction::triggered,
+            this, &MainWindow::showAbout);
+    connect(helpMenu->addAction(QIcon::fromTheme("view-refresh", QIcon(":/images/refresh.png")), tr("Check for &updates...")),
+            &QAction::triggered, this, [this]() { checkForUpdates(true); });
+    m_updateAction = helpMenu->addAction(QIcon::fromTheme("go-next"), QString());
+    m_updateAction->setVisible(false);
+    connect(m_updateAction, &QAction::triggered, this, &MainWindow::showNewRelease);
+    // only a release build looks by itself, so only there can it be turned off
+    if (!ReleaseCheck::currentTag().isEmpty())
+        {
+            QAction *daily = helpMenu->addAction(tr("Look for updates once a &day"));
+            daily->setCheckable(true);
+            daily->setChecked(QSettings().value(kCheckForUpdates, true).toBool());
+            connect(daily, &QAction::toggled, this, [](bool on) { QSettings().setValue(kCheckForUpdates, on); });
+        }
+    helpMenu->addSeparator();
+    addLink(QIcon::fromTheme("dialog-warning"), tr("Report a &problem"), kIssues);
+    addLink(QIcon(":/images/flag-ukraine.png"), tr("Support &Ukraine"), kSupportUkraine);
+    helpMenu->addSeparator();
+    connect(helpMenu->addAction(tr("About &Qt")), &QAction::triggered, qApp, &QApplication::aboutQt);
+
+    // a newer release: a link in the status bar and an entry in Help, nothing that pops up
+    m_releaseCheck = new ReleaseCheck(this);
+    connect(m_releaseCheck, &ReleaseCheck::newer, this, [this](const ReleaseCheck::Release &release)
+    {
+        m_newRelease = release;
+        const bool skipped = release.tag == QSettings().value(kSkippedRelease).toString();
+        if (!skipped || m_updateAsked)
+            {
+                m_updateLabel->setText(QString("<a href=\"#\">%1</a>").arg(tr("Version %1 is available").arg(release.version)));
+                m_updateAction->setText(tr("Update to version %1...").arg(release.version));
+                setUpdateShown(true);
+            }
+        if (m_updateAsked)
+            {
+                showNewRelease();
+            }
+    });
+    connect(m_releaseCheck, &ReleaseCheck::upToDate, this, [this]()
+    {
+        if (m_updateAsked)
+            {
+                QMessageBox::information(this, tr("Check for updates"),
+                                         tr("This is the latest version, %1.").arg(QApplication::applicationVersion()));
+            }
+    });
+    connect(m_releaseCheck, &ReleaseCheck::failed, this, [this](const QString &why)
+    {
+        qWarning() << "update check:" << why;
+        if (m_updateAsked)
+            {
+                QMessageBox::warning(this, tr("Check for updates"), tr("Could not find out about newer versions: %1").arg(why));
+            }
+    });
+    m_updateLabel = new QLabel(this);
+    m_updateLabel->setTextFormat(Qt::RichText);
+    m_updateLabel->setToolTip(tr("What is new, and how to get it"));
+    connect(m_updateLabel, &QLabel::linkActivated, this, &MainWindow::showNewRelease);
+    ui->statusBar->addPermanentWidget(m_updateLabel);
+
+    // once a day, a while after the start: the window first
+    const QSettings s;
+    const QDateTime lastCheck = s.value(kLastUpdateCheck).toDateTime();
+    if (!ReleaseCheck::currentTag().isEmpty() && s.value(kCheckForUpdates, true).toBool()
+            && (!lastCheck.isValid() || lastCheck.secsTo(QDateTime::currentDateTime()) > 20 * 3600))
+        {
+            QTimer::singleShot(8000, this, [this]() { checkForUpdates(false); });
+        }
+}
+
+void MainWindow::setUpdateShown(bool shown)
+{
+    m_updateAction->setVisible(shown);
+    ui->statusBar->setVisible(shown);
+}
+
+void MainWindow::showAbout()
+{
+    QMessageBox box(this);
+    box.setWindowTitle(tr("About"));
+    box.setIconPixmap(QPixmap(":/images/qtjsondiff.png").scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    box.setTextFormat(Qt::RichText);
+    box.setTextInteractionFlags(Qt::TextBrowserInteraction);
+    box.setText("<b>" + qApp->property("appname").toString() + " " + qApp->property("appversion").toString() + "</b><br><br>"
+                + tr("Viewer and diff of JSON: files, URLs or pasted text.") + "<br><br>"
+                + tr("Creator: ") + "Yuriy Kuzin<br>"
+                + tr("Compiled with Qt: ") + QT_VERSION_STR + "<br>"
+                + tr("Runtime Qt: ") + qVersion() + "<br>"
+                + (ReleaseCheck::currentTag().isEmpty() ? QString() : tr("Release: ") + ReleaseCheck::currentTag() + "<br>")
+                + tr("Project sources: ") + QString("<a href=\"%1\">%1</a><br><br>").arg(QLatin1String(kRepository))
+                + "<img src=\":/images/flag-ukraine.png\" width=\"24\" height=\"16\"> "
+                + tr("<a href=\"%1\">Support Ukraine</a> in its fight for independence against the empire.")
+                .arg(QLatin1String(kSupportUkraine)));
+    box.exec();
+}
+
+void MainWindow::checkForUpdates(bool asked)
+{
+    if (ReleaseCheck::currentTag().isEmpty())
+        {
+            if (asked)
+                {
+                    QMessageBox::information(this, tr("Check for updates"),
+                                             tr("This copy was not built for a release (it is a development build or a "
+                                                "distribution's package), so it cannot tell how new it is. The releases are "
+                                                "<a href=\"%1\">here</a>.").arg(ReleaseCheck::releasesPage().toString()));
+                }
+            return;
+        }
+    // the daily check running when the user asks: its answer is shown; the user's stays shown when the daily one comes
+    m_updateAsked = asked || (m_updateAsked && m_releaseCheck->isChecking());
+    QSettings().setValue(kLastUpdateCheck, QDateTime::currentDateTime());
+    m_releaseCheck->check();
+}
+
+void MainWindow::showNewRelease()
+{
+    if (!m_newRelease.isValid())
+        {
+            return;
+        }
+    const ReleaseCheck::Release release = m_newRelease;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Version %1").arg(release.version));
+    QVBoxLayout *layout = new QVBoxLayout(&dialog);
+    QVersionNumber ours;
+    QString ourBuild;
+    ReleaseCheck::parseTag(ReleaseCheck::currentTag(), &ours, &ourBuild);
+    const auto day = [](const QString &built) { return QDateTime::fromString(built, "yyyyMMddHHmm").date(); };
+    QLabel *intro = new QLabel(tr("Version %1 of %2 is out, made on %3. This one is %4, of %5.")
+                               .arg(release.version, qApp->property("appname").toString(),
+                                    QLocale().toString(day(release.built), QLocale::ShortFormat), ours.toString(),
+                                    QLocale().toString(day(ourBuild), QLocale::ShortFormat)), &dialog);
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+    QTextBrowser *notes = new QTextBrowser(&dialog);
+    notes->setOpenExternalLinks(true);
+    notes->setMarkdown(release.notes.isEmpty() ? tr("No notes came with it.") : release.notes);
+    layout->addWidget(notes, 1);
+    QDialogButtonBox *buttons = new QDialogButtonBox(&dialog);
+    // an AppImage and an installed copy replace themselves; the others are pointed to the page
+    const bool updatesItself = Updater::assetFor(release) != nullptr;
+    if (updatesItself)
+        {
+            QPushButton *update = buttons->addButton(tr("Update now"), QDialogButtonBox::AcceptRole);
+            update->setIcon(QIcon::fromTheme("go-next"));
+            update->setDefault(true);
+            connect(update, &QPushButton::clicked, &dialog, [this, &dialog, release]()
+            {
+                dialog.accept();
+                updateTo(release);
+            });
+        }
+    QPushButton *page = buttons->addButton(tr("Open the release page"), QDialogButtonBox::AcceptRole);
+    if (!updatesItself)
+        {
+            page->setIcon(QIcon::fromTheme("go-next"));
+        }
+    QPushButton *skip = buttons->addButton(tr("Skip this version"), QDialogButtonBox::DestructiveRole);
+    buttons->addButton(tr("Later"), QDialogButtonBox::RejectRole);
+    connect(page, &QPushButton::clicked, &dialog, [&dialog, release]()
+    {
+        QDesktopServices::openUrl(release.page.isValid() ? release.page : ReleaseCheck::releasesPage());
+        dialog.accept();
+    });
+    connect(skip, &QPushButton::clicked, &dialog, [this, &dialog, release]()
+    {
+        // not shown again until a newer one comes
+        QSettings().setValue(kSkippedRelease, release.tag);
+        setUpdateShown(false);
+        dialog.reject();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.resize(560, 440);
+    dialog.exec();
+}
+
+void MainWindow::updateTo(const ReleaseCheck::Release &release)
+{
+    const Updater::Next next = Updater::prepare(this, release);
+    if (!next.isValid())
+        {
+            return;
+        }
+    if (Updater::kind() == Updater::Kind::AppImage)
+        {
+            setUpdateShown(false);
+            if (QMessageBox::question(this, tr("Update"), tr("Version %1 is in place. Restart now to use it?").arg(release.version))
+                    != QMessageBox::Yes)
+                {
+                    return;
+                }
+        }
+    // the installer waits for the program to end; the window stays if the new version does not start
+    if (!QProcess::startDetached(next.program, next.arguments))
+        {
+            QMessageBox::warning(this, tr("Update"), tr("Could not start %1. Start it by hand, or take the new version "
+                                                        "from the release page.").arg(QDir::toNativeSeparators(next.program)));
+            return;
+        }
+    close();
 }

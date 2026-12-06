@@ -196,51 +196,51 @@ Available styles:
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="395"/>
+        <location filename="../httprequestconfigwidget.cpp" line="398"/>
         <source>Couldn&apos;t parse this as a cURL command. The form still shows the previous state.</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="418"/>
+        <location filename="../httprequestconfigwidget.cpp" line="424"/>
         <source>Save request as cURL preset</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="420"/>
-        <location filename="../httprequestconfigwidget.cpp" line="441"/>
+        <location filename="../httprequestconfigwidget.cpp" line="426"/>
+        <location filename="../httprequestconfigwidget.cpp" line="447"/>
         <source>cURL preset (*.curl *.txt);;All files (*)</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="427"/>
+        <location filename="../httprequestconfigwidget.cpp" line="433"/>
         <source>Save failed</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="428"/>
+        <location filename="../httprequestconfigwidget.cpp" line="434"/>
         <source>Could not open %1 for writing:
 %2</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="439"/>
+        <location filename="../httprequestconfigwidget.cpp" line="445"/>
         <source>Load request from cURL preset</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="448"/>
-        <location filename="../httprequestconfigwidget.cpp" line="459"/>
+        <location filename="../httprequestconfigwidget.cpp" line="454"/>
+        <location filename="../httprequestconfigwidget.cpp" line="465"/>
         <source>Load failed</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="449"/>
+        <location filename="../httprequestconfigwidget.cpp" line="455"/>
         <source>Could not open %1 for reading:
 %2</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../httprequestconfigwidget.cpp" line="460"/>
+        <location filename="../httprequestconfigwidget.cpp" line="466"/>
         <source>The file at %1 doesn&apos;t parse as a cURL command.</source>
         <translation></translation>
     </message>
@@ -275,6 +275,169 @@ Available styles:
     <message>
         <location filename="../mainwindow.ui" line="104"/>
         <source>Preferences</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="256"/>
+        <source>&amp;Help</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="262"/>
+        <source>&amp;About</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="264"/>
+        <source>Check for &amp;updates...</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="272"/>
+        <source>Look for updates once a &amp;day</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="278"/>
+        <source>Report a &amp;problem</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="279"/>
+        <source>Support &amp;Ukraine</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="281"/>
+        <source>About &amp;Qt</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="291"/>
+        <source>Version %1 is available</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="292"/>
+        <source>Update to version %1...</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="304"/>
+        <location filename="../mainwindow.cpp" line="313"/>
+        <location filename="../mainwindow.cpp" line="364"/>
+        <source>Check for updates</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="305"/>
+        <source>This is the latest version, %1.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="313"/>
+        <source>Could not find out about newer versions: %1</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="318"/>
+        <source>What is new, and how to get it</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="341"/>
+        <source>About</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="346"/>
+        <source>Viewer and diff of JSON: files, URLs or pasted text.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="347"/>
+        <source>Creator: </source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="348"/>
+        <source>Compiled with Qt: </source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="349"/>
+        <source>Runtime Qt: </source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="350"/>
+        <source>Release: </source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="351"/>
+        <source>Project sources: </source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="353"/>
+        <source>&lt;a href=&quot;%1&quot;&gt;Support Ukraine&lt;/a&gt; in its fight for independence against the empire.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="365"/>
+        <source>This copy was not built for a release (it is a development build or a distribution&apos;s package), so it cannot tell how new it is. The releases are &lt;a href=&quot;%1&quot;&gt;here&lt;/a&gt;.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="385"/>
+        <source>Version %1</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="391"/>
+        <source>Version %1 of %2 is out, made on %3. This one is %4, of %5.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="399"/>
+        <source>No notes came with it.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="406"/>
+        <source>Update now</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="415"/>
+        <source>Open the release page</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="420"/>
+        <source>Skip this version</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="421"/>
+        <source>Later</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="450"/>
+        <location filename="../mainwindow.cpp" line="459"/>
+        <source>Update</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="450"/>
+        <source>Version %1 is in place. Restart now to use it?</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="459"/>
+        <source>Could not start %1. Start it by hand, or take the new version from the release page.</source>
         <translation></translation>
     </message>
 </context>
@@ -480,14 +643,14 @@ Available styles:
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="146"/>
-        <location filename="../qjsoncontainer.cpp" line="1092"/>
+        <location filename="../qjsoncontainer.cpp" line="1201"/>
         <source>Show Json Text</source>
         <translation></translation>
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="130"/>
         <location filename="../qjsoncontainer.cpp" line="131"/>
-        <location filename="../qjsoncontainer.cpp" line="1306"/>
+        <location filename="../qjsoncontainer.cpp" line="1415"/>
         <source>Expand</source>
         <translation></translation>
     </message>
@@ -568,40 +731,60 @@ Available styles:
     </message>
     <message>
         <location filename="../qjsoncontainer.cpp" line="239"/>
-        <location filename="../qjsoncontainer.cpp" line="1599"/>
+        <location filename="../qjsoncontainer.cpp" line="1735"/>
         <source>Configure HTTP request (headers, method, body).
 Applied only when the address is a URL.</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1062"/>
-        <location filename="../qjsoncontainer.cpp" line="2045"/>
+        <location filename="../qjsoncontainer.cpp" line="403"/>
+        <source>Applying diff to tree: 0 / %1 nodes</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="417"/>
+        <source>Applying diff to tree: %1 / %2 nodes · %3 mismatch rows inserted</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="425"/>
+        <source>Applying diff to tree: %1 / %2 nodes</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="458"/>
+        <source>Applied: walk %1 · yields %2 · finished %3 · dataUpdated %4</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../qjsoncontainer.cpp" line="1171"/>
+        <location filename="../qjsoncontainer.cpp" line="2189"/>
         <source>Start of json has been reached! Next item will be from the end</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1062"/>
-        <location filename="../qjsoncontainer.cpp" line="2045"/>
+        <location filename="../qjsoncontainer.cpp" line="1171"/>
+        <location filename="../qjsoncontainer.cpp" line="2189"/>
         <source>End of json has been reached! Next item will be from the start</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1072"/>
+        <location filename="../qjsoncontainer.cpp" line="1181"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=red&gt;Text Not Found!&lt;/font&gt;&lt;/b&gt;</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1103"/>
+        <location filename="../qjsoncontainer.cpp" line="1212"/>
         <source>Show Json View</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1118"/>
+        <location filename="../qjsoncontainer.cpp" line="1227"/>
         <source>Open File</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1119"/>
+        <location filename="../qjsoncontainer.cpp" line="1228"/>
         <source>Files (*.json *.jsn *.txt);;All Files (*)</source>
         <translation></translation>
     </message>
@@ -646,45 +829,45 @@ Applied only when the address is a URL.</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="633"/>
+        <location filename="../qjsoncontainer.cpp" line="742"/>
         <source>-&gt;|</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="635"/>
-        <location filename="../qjsoncontainer.cpp" line="636"/>
+        <location filename="../qjsoncontainer.cpp" line="744"/>
+        <location filename="../qjsoncontainer.cpp" line="745"/>
         <source>Go to Next Diff</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="638"/>
+        <location filename="../qjsoncontainer.cpp" line="747"/>
         <source>|&lt;-</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="640"/>
-        <location filename="../qjsoncontainer.cpp" line="641"/>
+        <location filename="../qjsoncontainer.cpp" line="749"/>
+        <location filename="../qjsoncontainer.cpp" line="750"/>
         <source>Go to Previous Diff</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1610"/>
+        <location filename="../qjsoncontainer.cpp" line="1746"/>
         <source>Configure HTTP request (headers, method, body).
 Custom request active: %1, %2 header(s)%3.</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1616"/>
+        <location filename="../qjsoncontainer.cpp" line="1752"/>
         <source>, body set</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="2058"/>
+        <location filename="../qjsoncontainer.cpp" line="2202"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=green&gt;Documents identical!&lt;/font&gt;&lt;/b&gt;</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="2063"/>
+        <location filename="../qjsoncontainer.cpp" line="2207"/>
         <source>&lt;b&gt;&lt;font &quot;color&quot;=yellow&gt;Start Comparison!&lt;/font&gt;&lt;/b&gt;</source>
         <translation></translation>
     </message>
@@ -725,12 +908,12 @@ It can be helpful for comparison when order does not relevant</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1182"/>
+        <location filename="../qjsoncontainer.cpp" line="1291"/>
         <source>&lt;b&gt;&lt;font color=&apos;red&apos;&gt;JSON parse error:&lt;/font&gt;&lt;/b&gt; </source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="1297"/>
+        <location filename="../qjsoncontainer.cpp" line="1406"/>
         <source>Collapse</source>
         <translation></translation>
     </message>
@@ -740,7 +923,7 @@ It can be helpful for comparison when order does not relevant</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsoncontainer.cpp" line="644"/>
+        <location filename="../qjsoncontainer.cpp" line="753"/>
         <source>Amount of Differences (without root objects/arrays, means values only)</source>
         <translation></translation>
     </message>
@@ -854,44 +1037,44 @@ side-by-side reading.</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="711"/>
+        <location filename="../qjsondiff.cpp" line="716"/>
         <source>Running comparison</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="716"/>
+        <location filename="../qjsondiff.cpp" line="721"/>
         <source>%1… (%2s)</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="887"/>
+        <location filename="../qjsondiff.cpp" line="892"/>
         <source>Push to right</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="888"/>
+        <location filename="../qjsondiff.cpp" line="893"/>
         <source>Push selected row into the matching row on the right side (overwrites)</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="894"/>
+        <location filename="../qjsondiff.cpp" line="899"/>
         <source>Push to left</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="895"/>
+        <location filename="../qjsondiff.cpp" line="900"/>
         <source>Push selected row into the matching row on the left side (overwrites)</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="902"/>
-        <location filename="../qjsondiff.cpp" line="909"/>
+        <location filename="../qjsondiff.cpp" line="907"/>
+        <location filename="../qjsondiff.cpp" line="914"/>
         <source>Delete here</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../qjsondiff.cpp" line="903"/>
-        <location filename="../qjsondiff.cpp" line="910"/>
+        <location filename="../qjsondiff.cpp" line="908"/>
+        <location filename="../qjsondiff.cpp" line="915"/>
         <source>Remove the selected row from this side. If it had a peer on the other side, the peer becomes NotPresent.</source>
         <translation></translation>
     </message>
@@ -921,6 +1104,69 @@ side-by-side reading.</source>
     <message>
         <location filename="../qjsonmodel.cpp" line="47"/>
         <source>Value</source>
+        <translation></translation>
+    </message>
+</context>
+<context>
+    <name>ReleaseCheck</name>
+    <message>
+        <location filename="../update/releasecheck.cpp" line="147"/>
+        <source>The answer about the latest release could not be read.</source>
+        <translation></translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <location filename="../update/download.cpp" line="22"/>
+        <source>Neither the size nor a checksum of %1 is known: it can&apos;t be checked</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="28"/>
+        <location filename="../update/download.cpp" line="50"/>
+        <location filename="../update/download.cpp" line="73"/>
+        <source>Could not write %1: %2</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="39"/>
+        <source>Stop</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/download.cpp" line="81"/>
+        <source>nothing came for a minute</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="78"/>
+        <source>Update</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="95"/>
+        <source>%1 cannot be changed here. Download the new version from the release page instead.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="107"/>
+        <source>Downloading %1...</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="115"/>
+        <source>The download failed: %1</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="117"/>
+        <source>The downloaded file is not the one released (its checksum differs), so it was thrown away. Try again later, or take it from the release page.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <location filename="../update/updater.cpp" line="131"/>
+        <source>Could not put the new version in place of %1.</source>
         <translation></translation>
     </message>
 </context>

@@ -2,6 +2,8 @@
 Type=Application
 Categories=Development;
 Name=Qt JSON diff
+Comment=JSON viewer and diff viewer
+Keywords=json;diff;compare;viewer;curl;
 Exec=qtjsondiff %F
 Icon=qtjsondiff
-Comment=JSON diff viwer
+Terminal=false

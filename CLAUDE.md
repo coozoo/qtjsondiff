@@ -211,6 +211,13 @@ practical, raise it before introducing the dependency.
 
 No tag → all platforms build.
 
+Pushes to `main` build with `QTJSONDIFF_RELEASE_TAG` set to the release
+tag; only such builds look for updates (`ReleaseCheck::currentTag()`).
+Local builds, artifacts and distro packages never ask.
+
+`tests.yml` runs on pushes to `slave` and PRs into `slave` only, so a
+`slave` → `main` PR doesn't test the same commit a second time.
+
 ## File map (quick)
 
 - `qjsonitem.{h,cpp}` — tree node
@@ -222,5 +229,8 @@ No tag → all platforms build.
 - `commandlineparser.{h,cpp}` — CLI entry
 - `mainwindow.{h,cpp,ui}` — demo shell
 - `preferences/` — singleton, dialog, shortcut delegate, defaults
+- `update/` — release check against GitHub, AppImage self-update
+  (same code as androidprocmon / trackrideviz; keep them in step)
+- `tools/appimage/` — AppRun patch and zsync update info for CI
 - `tests/` — Qt Test binaries
 - `images/`, `qss/`, `translations/` — assets
