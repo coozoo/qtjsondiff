@@ -232,5 +232,7 @@ Local builds, artifacts and distro packages never ask.
 - `update/` — release check against GitHub, AppImage self-update
   (same code as androidprocmon / trackrideviz; keep them in step)
 - `tools/appimage/` — AppRun patch and zsync update info for CI
+- `windows/` — NSIS installer (`make-installer.sh`), built in CI next
+  to the zip; its uninstall registry key is what the updater reads
 - `tests/` — Qt Test binaries
 - `images/`, `qss/`, `translations/` — assets

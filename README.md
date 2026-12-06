@@ -105,11 +105,7 @@ sudo apt-get install qtjsondiff
 
 **Debian**, **Ubuntu** and **some other Linux distros** may try the AppImage (`Qt_JSON_diff-x86_64.AppImage`) available on releases page; to use it don't forget install fuse system and make downloaded file executable.
 
-### Updates
-
-A release build looks once a day whether a newer release is out (*Help → Look for updates once a day* turns it off; *Help → Check for updates...* asks at once). The AppImage updates itself in place: *Update now* downloads the new one, checks it against the checksum GitHub states and puts it over the old file. Other copies (Windows zip, macOS, the deb and RPM packages) are pointed to the release page; packages from COPR and the PPA update with the system. The AppImage also carries zsync update information, so AppImageUpdate, Gear Lever and the like can update it too.
-
-**Windows** zip archives available just extract and run exe file.
+**Windows**: an installer (`*_WIN64_setup.exe`) for the current user alone (no administrator needed) or for everyone, and a zip archive - just extract it and run the exe. The installed copy keeps its settings in AppData and updates itself; the zip keeps them beside the exe.
 
 **Mac OS** zip and DMG as well available. 
 
@@ -122,6 +118,10 @@ codesign --force --deep --sign - /Applications/qtjsondiff.app
 ```
 
 You can find all of above in release section.
+
+### Updates
+
+A release build looks once a day whether a newer release is out (*Help → Look for updates once a day* turns it off; *Help → Check for updates...* asks at once). The AppImage updates itself in place: *Update now* downloads the new one, checks it against the checksum GitHub states and puts it over the old file. A copy installed by the Windows installer gets the new installer, run the same way it was installed (quietly, and restarted, when it was installed for the current user alone). Other copies (Windows zip, macOS, the deb and RPM packages) are pointed to the release page; packages from COPR and the PPA update with the system. The AppImage also carries zsync update information, so AppImageUpdate, Gear Lever and the like can update it too.
 
 [<img src="https://github.com/coozoo/qtjsondiff/workflows/Release_Version/badge.svg"></img>](https://github.com/coozoo/qtjsondiff/releases/latest)
 

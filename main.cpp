@@ -3,6 +3,7 @@
 #include "mainwindow.h"
 #include "commandlineparser.h"
 #include "preferences/preferences.h"
+#include "update/updater.h"
 #include <QApplication>
 #include <QStyleFactory>
 #include <QTranslator>
@@ -99,12 +100,14 @@ int main(int argc, char *argv[])
     a.setWindowIcon(QIcon(":/images/qtjsondiff.png"));
 #endif
 
-    QString settingsDir = "";
+    QString settingsDir = QStandardPaths::standardLocations(QStandardPaths::ConfigLocation)[0] + "/" + qAppName();
 #ifdef Q_OS_WIN
-    settingsDir = qApp->applicationDirPath();
-#endif
-#if defined(Q_OS_LINUX) || defined(Q_OS_MAC)
-    settingsDir = QStandardPaths::standardLocations(QStandardPaths::ConfigLocation)[0] + "/" + qAppName();
+    // the zip keeps its settings beside the exe; an installed copy may not write there
+    // (Program Files) and is replaced on each update, so it keeps them in AppData
+    if (Updater::kind() != Updater::Kind::WindowsInstaller)
+        {
+            settingsDir = qApp->applicationDirPath();
+        }
 #endif
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir);
