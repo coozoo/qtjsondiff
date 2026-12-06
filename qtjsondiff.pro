@@ -25,6 +25,7 @@ SOURCES += main.cpp\
     httprequestconfig.cpp \
     httprequestconfigwidget.cpp \
     httprequestconfigdialog.cpp \
+    icons.cpp \
     jsondiffengine.cpp \
     jsonitemdelegate.cpp \
     jsonsyntaxhighlighter.cpp \
@@ -44,6 +45,7 @@ HEADERS  += mainwindow.h \
     httprequestconfig.h \
     httprequestconfigwidget.h \
     httprequestconfigdialog.h \
+    icons.h \
     jsondiffengine.h \
     jsonitemdelegate.h \
     jsonsyntaxhighlighter.h \

@@ -11,6 +11,7 @@
    * [MAC OS](#mac-os)
    * [Linux](#linux)
    * [Windows](#windows)
+   * [Windows build under Wine](#windows-build-under-wine)
 * [Integrate it to your application](#integrate-it-to-your-application)
 * [Command line](#command-line)
 * [Comparison modes](#comparison-modes)
@@ -175,6 +176,27 @@ Open QTCreator and navigate to project dir. Open QTjsonDiff.pro and compile it.
 
 If you want to load jsons from https source then you need openssl. Under windows QT provides their own openssl you can install it using QT installer from start menu and add this component.
 
+### Windows build under Wine
+
+For trying the Windows build on Linux; Windows itself needs none of this. Qt reads each screen's color profile with `WcsCreateIccProfile`, which Wine does not have: at start Wine prints "unimplemented function mscms.dll.WcsCreateIccProfile", Qt is left without a screen and the program stops with "Cannot create window: no screens available". Either:
+
+* move the profile away, Qt then takes sRGB, the same to the eye (for every program in that Wine prefix):
+
+  ```bash
+  mv ~/.wine/drive_c/windows/system32/spool/drivers/color/"sRGB Color Space Profile.icm" ~/
+  ```
+
+* or use Windows' own `mscms.dll`, out of the Windows 7 SP1 update (winetricks keeps it in its cache once a verb has needed it; else download it from Microsoft, about 900 MB):
+
+  ```bash
+  SP1=~/.cache/winetricks/win7sp1/windows6.1-KB976932-X64.exe
+  [ -f "$SP1" ] || { mkdir -p "$(dirname "$SP1")" && wget -O "$SP1" http://download.windowsupdate.com/msdownload/update/software/svpk/2011/02/windows6.1-kb976932-x64_74865ef2562006e51d7f9333b4a8d45b7a749dab.exe; }
+  echo "f4d1d418d91b1619688a482680ee032ffd2b65e420c6d2eaecf8aa3762aa64c8  $SP1" | sha256sum -c -
+  cabextract -q -d /tmp/mscms -F "amd64_microsoft-windows-icm-base_31bf3856ad364e35_6.1.7601.17514_none_80edefc3a002c386/mscms.dll" "$SP1"
+  cp /tmp/mscms/amd64_*/mscms.dll path/to/qtjsondiff_WIN64/
+  cd path/to/qtjsondiff_WIN64 && WINEDLLOVERRIDES="mscms=n,b" wine qtjsondiff.exe
+  ```
+
 ## Integrate it to your application
 
 Actually this application it is example so you can simply to view MainWindow class and you will get idea.
@@ -194,6 +216,8 @@ You need to include those files:
 #include "preferences/preferencesdialog.h"
 
 ```
+`PreferencesDialog` takes its page icons from `icons.{h,cpp}` (the system theme's, or the Tango ones in `images/icons/` where there is no theme): build `icons.cpp` with it and add `qjsontreeview.qrc` to your `RESOURCES`.
+
 If you need just json tree view you can ignore `qjsondiff.h` and `jsondiffengine.h`.
 
 ### Files you must build/link

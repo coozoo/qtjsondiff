@@ -8,6 +8,7 @@
 #include "ui_preferencesdialog.h"
 #include "preferences.h"
 #include "shortcutdelegate.h"
+#include "../icons.h"
 
 
 PreferencesDialog::PreferencesDialog(QWidget *parent) :
@@ -25,6 +26,14 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) :
 
     ui->shortcutsTableView->setItemDelegateForColumn(1, new ShortcutDelegate(this));
 
+    // the pages in the order of the .ui; Tango's own where the system has no icon theme
+    const QList<QIcon> pageIcons{Icons::named("preferences-desktop-color", "applications-graphics"),
+                                 Icons::named("preferences-desktop-theme"),
+                                 Icons::named("preferences-desktop-theme"),
+                                 Icons::named("document-edit", "accessories-text-editor"),
+                                 Icons::named("preferences-desktop-keyboard", "preferences-desktop-keyboard-shortcuts")};
+    for (int i = 0; i < pageIcons.size() && i < ui->listWidget->count(); ++i)
+        ui->listWidget->item(i)->setIcon(pageIcons.at(i));
     ui->listWidget->setCurrentRow(0);
 
     m_colorMap[ui->hugeDiffPushButton] = &PREF_INST->hugeDiffColor;

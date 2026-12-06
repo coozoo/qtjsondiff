@@ -46,40 +46,25 @@
         <property name="text">
          <string>Colors</string>
         </property>
-        <property name="icon">
-         <iconset theme="preferences-desktop-color"/>
-        </property>
        </item>
        <item>
         <property name="text">
          <string>Layout</string>
-        </property>
-        <property name="icon">
-         <iconset theme="preferences-desktop-theme"/>
         </property>
        </item>
        <item>
         <property name="text">
          <string>Style</string>
         </property>
-        <property name="icon">
-         <iconset theme="preferences-desktop-theme"/>
-        </property>
        </item>
        <item>
         <property name="text">
          <string>JSON Editing</string>
         </property>
-        <property name="icon">
-         <iconset theme="document-edit"/>
-        </property>
        </item>
        <item>
         <property name="text">
          <string>Keyboard Shortcuts</string>
-        </property>
-        <property name="icon">
-         <iconset theme="preferences-desktop-keyboard"/>
         </property>
        </item>
       </widget>

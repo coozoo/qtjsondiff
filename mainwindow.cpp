@@ -6,6 +6,7 @@
 #include "preferences/preferencesdialog.h"
 #include "httprequestconfig.h"
 #include "update/updater.h"
+#include "icons.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -259,11 +260,11 @@ void MainWindow::createHelpMenu()
         connect(helpMenu->addAction(icon, text), &QAction::triggered, this,
                 [url]() { QDesktopServices::openUrl(QUrl(QString::fromLatin1(url))); });
     };
-    connect(helpMenu->addAction(QIcon::fromTheme("help-about"), tr("&About")), &QAction::triggered,
+    connect(helpMenu->addAction(Icons::named("help-about"), tr("&About")), &QAction::triggered,
             this, &MainWindow::showAbout);
-    connect(helpMenu->addAction(QIcon::fromTheme("view-refresh", QIcon(":/images/refresh.png")), tr("Check for &updates...")),
+    connect(helpMenu->addAction(Icons::named("view-refresh"), tr("Check for &updates...")),
             &QAction::triggered, this, [this]() { checkForUpdates(true); });
-    m_updateAction = helpMenu->addAction(QIcon::fromTheme("go-next"), QString());
+    m_updateAction = helpMenu->addAction(Icons::named("go-next"), QString());
     m_updateAction->setVisible(false);
     connect(m_updateAction, &QAction::triggered, this, &MainWindow::showNewRelease);
     // only a release build looks by itself, so only there can it be turned off
@@ -275,7 +276,7 @@ void MainWindow::createHelpMenu()
             connect(daily, &QAction::toggled, this, [](bool on) { QSettings().setValue(kCheckForUpdates, on); });
         }
     helpMenu->addSeparator();
-    addLink(QIcon::fromTheme("dialog-warning"), tr("Report a &problem"), kIssues);
+    addLink(Icons::named("dialog-warning"), tr("Report a &problem"), kIssues);
     addLink(QIcon(":/images/flag-ukraine.png"), tr("Support &Ukraine"), kSupportUkraine);
     helpMenu->addSeparator();
     connect(helpMenu->addAction(tr("About &Qt")), &QAction::triggered, qApp, &QApplication::aboutQt);
@@ -404,7 +405,7 @@ void MainWindow::showNewRelease()
     if (updatesItself)
         {
             QPushButton *update = buttons->addButton(tr("Update now"), QDialogButtonBox::AcceptRole);
-            update->setIcon(QIcon::fromTheme("go-next"));
+            update->setIcon(Icons::named("go-next"));
             update->setDefault(true);
             connect(update, &QPushButton::clicked, &dialog, [this, &dialog, release]()
             {
@@ -415,7 +416,7 @@ void MainWindow::showNewRelease()
     QPushButton *page = buttons->addButton(tr("Open the release page"), QDialogButtonBox::AcceptRole);
     if (!updatesItself)
         {
-            page->setIcon(QIcon::fromTheme("go-next"));
+            page->setIcon(Icons::named("go-next"));
         }
     QPushButton *skip = buttons->addButton(tr("Skip this version"), QDialogButtonBox::DestructiveRole);
     buttons->addButton(tr("Later"), QDialogButtonBox::RejectRole);
