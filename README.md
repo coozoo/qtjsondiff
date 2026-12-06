@@ -5,11 +5,13 @@
 ## Contents
 
 * [Summary](#summary)
+* [Support Ukraine](#support-ukraine)
 * [Installation](#installation)
 * [Build from sources](#build-from-sources)
    * [MAC OS](#mac-os)
    * [Linux](#linux)
    * [Windows](#windows)
+   * [Windows build under Wine](#windows-build-under-wine)
 * [Integrate it to your application](#integrate-it-to-your-application)
 * [Command line](#command-line)
 * [Comparison modes](#comparison-modes)
@@ -68,6 +70,17 @@ JSON Compare View
 
 <img src="https://user-images.githubusercontent.com/25594311/104792301-9b805a80-57a6-11eb-8cd5-eae3e7ceb78d.png" width="60%"></img> 
 
+## Support Ukraine
+
+🇺🇦 Ukraine is fighting for its independence against an empire: russia's full-scale invasion, begun
+in 2022. If this program is useful to you, please consider helping Ukraine's defenders through
+[Come Back Alive](https://savelife.in.ua/en/donate-en/#donate-army-card-once), one of the
+largest and most trusted foundations supporting them.
+
+The program links to this section rather than to a fund directly: a link inside a binary can
+be swapped for a fake one by whoever repackages it, while this page is public and its history
+can be checked.
+
 ## Installation
 
 Precompiled RPMs (**Fedora**, **RHEL**, **Centos**, **OpenSuse**) can be found in COPR:
@@ -91,9 +104,9 @@ sudo apt update
 sudo apt-get install qtjsondiff
 ```
 
-**Debian**, **Ubuntu** and **some other Linux distros** may try precompiled and packed packages by linuxdeployqt available on releases page to use them don't forget install fuse system and make downloaded file executable.
+**Debian**, **Ubuntu** and **some other Linux distros** may try the AppImage (`Qt_JSON_diff-x86_64.AppImage`) available on releases page; to use it don't forget install fuse system and make downloaded file executable.
 
-**Windows** zip archives available just extract and run exe file.
+**Windows**: an installer (`*_WIN64_setup.exe`) for the current user alone (no administrator needed) or for everyone, and a zip archive - just extract it and run the exe. The installed copy keeps its settings in AppData and updates itself; the zip keeps them beside the exe.
 
 **Mac OS** zip and DMG as well available. 
 
@@ -106,6 +119,10 @@ codesign --force --deep --sign - /Applications/qtjsondiff.app
 ```
 
 You can find all of above in release section.
+
+### Updates
+
+A release build looks once a day whether a newer release is out (*Help → Look for updates once a day* turns it off; *Help → Check for updates...* asks at once). The AppImage updates itself in place: *Update now* downloads the new one, checks it against the checksum GitHub states and puts it over the old file. A copy installed by the Windows installer gets the new installer, run the same way it was installed (quietly, and restarted, when it was installed for the current user alone). Other copies (Windows zip, macOS, the deb and RPM packages) are pointed to the release page; packages from COPR and the PPA update with the system. The AppImage also carries zsync update information, so AppImageUpdate, Gear Lever and the like can update it too.
 
 [<img src="https://github.com/coozoo/qtjsondiff/workflows/Release_Version/badge.svg"></img>](https://github.com/coozoo/qtjsondiff/releases/latest)
 
@@ -159,6 +176,27 @@ Open QTCreator and navigate to project dir. Open QTjsonDiff.pro and compile it.
 
 If you want to load jsons from https source then you need openssl. Under windows QT provides their own openssl you can install it using QT installer from start menu and add this component.
 
+### Windows build under Wine
+
+For trying the Windows build on Linux; Windows itself needs none of this. Qt reads each screen's color profile with `WcsCreateIccProfile`, which Wine does not have: at start Wine prints "unimplemented function mscms.dll.WcsCreateIccProfile", Qt is left without a screen and the program stops with "Cannot create window: no screens available". Either:
+
+* move the profile away, Qt then takes sRGB, the same to the eye (for every program in that Wine prefix):
+
+  ```bash
+  mv ~/.wine/drive_c/windows/system32/spool/drivers/color/"sRGB Color Space Profile.icm" ~/
+  ```
+
+* or use Windows' own `mscms.dll`, out of the Windows 7 SP1 update (winetricks keeps it in its cache once a verb has needed it; else download it from Microsoft, about 900 MB):
+
+  ```bash
+  SP1=~/.cache/winetricks/win7sp1/windows6.1-KB976932-X64.exe
+  [ -f "$SP1" ] || { mkdir -p "$(dirname "$SP1")" && wget -O "$SP1" http://download.windowsupdate.com/msdownload/update/software/svpk/2011/02/windows6.1-kb976932-x64_74865ef2562006e51d7f9333b4a8d45b7a749dab.exe; }
+  echo "f4d1d418d91b1619688a482680ee032ffd2b65e420c6d2eaecf8aa3762aa64c8  $SP1" | sha256sum -c -
+  cabextract -q -d /tmp/mscms -F "amd64_microsoft-windows-icm-base_31bf3856ad364e35_6.1.7601.17514_none_80edefc3a002c386/mscms.dll" "$SP1"
+  cp /tmp/mscms/amd64_*/mscms.dll path/to/qtjsondiff_WIN64/
+  cd path/to/qtjsondiff_WIN64 && WINEDLLOVERRIDES="mscms=n,b" wine qtjsondiff.exe
+  ```
+
 ## Integrate it to your application
 
 Actually this application it is example so you can simply to view MainWindow class and you will get idea.
@@ -178,6 +216,8 @@ You need to include those files:
 #include "preferences/preferencesdialog.h"
 
 ```
+`PreferencesDialog` takes its page icons from `icons.{h,cpp}` (the system theme's, or the Tango ones in `images/icons/` where there is no theme): build `icons.cpp` with it and add `qjsontreeview.qrc` to your `RESOURCES`.
+
 If you need just json tree view you can ignore `qjsondiff.h` and `jsondiffengine.h`.
 
 ### Files you must build/link
@@ -445,4 +485,4 @@ Use `[skip ci]` to intentionally skip the build and workflow runs.
     
     https://github.com/dridk/QJsonModel - I've used this model as basement
 
-    https://github.com/probonopd/linuxdeployqt - nice tool to deploy application on linux
+    https://github.com/probonopd/go-appimage - nice tool to deploy application on linux

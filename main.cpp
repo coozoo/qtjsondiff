@@ -3,6 +3,7 @@
 #include "mainwindow.h"
 #include "commandlineparser.h"
 #include "preferences/preferences.h"
+#include "update/updater.h"
 #include <QApplication>
 #include <QStyleFactory>
 #include <QTranslator>
@@ -12,7 +13,7 @@
 #include <QTimer>
 #include <QtDebug>
 
-const QString APP_VERSION = "0.97";
+const QString APP_VERSION = "0.98";
 
 void qtJsonDiffLogger(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
@@ -99,12 +100,14 @@ int main(int argc, char *argv[])
     a.setWindowIcon(QIcon(":/images/qtjsondiff.png"));
 #endif
 
-    QString settingsDir = "";
+    QString settingsDir = QStandardPaths::standardLocations(QStandardPaths::ConfigLocation)[0] + "/" + qAppName();
 #ifdef Q_OS_WIN
-    settingsDir = qApp->applicationDirPath();
-#endif
-#if defined(Q_OS_LINUX) || defined(Q_OS_MAC)
-    settingsDir = QStandardPaths::standardLocations(QStandardPaths::ConfigLocation)[0] + "/" + qAppName();
+    // the zip keeps its settings beside the exe; an installed copy may not write there
+    // (Program Files) and is replaced on each update, so it keeps them in AppData
+    if (Updater::kind() != Updater::Kind::WindowsInstaller)
+        {
+            settingsDir = qApp->applicationDirPath();
+        }
 #endif
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir);
@@ -127,11 +130,11 @@ int main(int argc, char *argv[])
         {
             return 0;
         }
-    // Restore last-loaded paths for all three containers first, so
-    // switching tabs still shows the previous session's content on
-    // whichever side the CLI didn't override. setDisplayMode then
-    // replaces just the CLI-targeted container(s).
-    w.loadLastPathsIfEnabled();
+    // CLI paths replace the session restore instead of layering on top
+    // of it: restoring first would leave the old URL fetch in flight
+    // (its reply can land after the CLI one and win) and would leak the
+    // previous session's request config into a CLI URL given without
+    // --config.
     if (appMode == Tree || appMode == Diff)
         {
             w.setDisplayMode(cliParser.files(),
@@ -139,6 +142,10 @@ int main(int argc, char *argv[])
                              cliParser.leftConfigCurl(),
                              cliParser.rightConfigCurl(),
                              cliParser.noHttpDefaults());
+        }
+    else
+        {
+            w.loadLastPathsIfEnabled();
         }
 
     w.setWindowTitle(a.property("appname").toString() + " " + a.property("appversion").toString());

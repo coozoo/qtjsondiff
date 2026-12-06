@@ -9,4 +9,5 @@ SUBDIRS = \
     compare \
     engine \
     search \
-    httprequest
+    httprequest \
+    releasecheck

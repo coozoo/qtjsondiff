@@ -1,16 +1,23 @@
 name: Tests
 
+# slave is where work is tested: its pushes and the pull requests into it. main only receives
+# merges of a tested slave (and builds a release from them), so a pull request slave -> main
+# does not run the same commit again
 on:
   push:
+    branches: [ slave ]
   pull_request:
+    branches: [ slave ]
 
 jobs:
   check-skip:
     runs-on: ubuntu-latest
     steps:
       - name: Check commit message
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          if [[ "${{ github.event.head_commit.message }}" == *"[skip ci]"* ]]; then
+          if [[ "$COMMIT_MSG" == *"[skip ci]"* ]]; then
             echo "Skipping workflow"
             exit 1
           fi

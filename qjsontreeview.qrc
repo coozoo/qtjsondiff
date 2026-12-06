@@ -7,6 +7,31 @@
    <file>images/stylesheet-vline.png</file>
    <file>images/qtjsondiff.png</file>
    <file>images/casesensitivity.png</file>
+   <file>images/flag-ukraine.png</file>
+   <file>images/icons/accessories-text-editor-16.png</file>
+   <file>images/icons/accessories-text-editor-22.png</file>
+   <file>images/icons/accessories-text-editor-32.png</file>
+   <file>images/icons/applications-graphics-16.png</file>
+   <file>images/icons/applications-graphics-22.png</file>
+   <file>images/icons/applications-graphics-32.png</file>
+   <file>images/icons/dialog-warning-16.png</file>
+   <file>images/icons/dialog-warning-22.png</file>
+   <file>images/icons/dialog-warning-32.png</file>
+   <file>images/icons/go-next-16.png</file>
+   <file>images/icons/go-next-22.png</file>
+   <file>images/icons/go-next-32.png</file>
+   <file>images/icons/help-about-16.png</file>
+   <file>images/icons/help-about-22.png</file>
+   <file>images/icons/help-about-32.png</file>
+   <file>images/icons/preferences-desktop-keyboard-shortcuts-16.png</file>
+   <file>images/icons/preferences-desktop-keyboard-shortcuts-22.png</file>
+   <file>images/icons/preferences-desktop-keyboard-shortcuts-32.png</file>
+   <file>images/icons/preferences-desktop-theme-16.png</file>
+   <file>images/icons/preferences-desktop-theme-22.png</file>
+   <file>images/icons/preferences-desktop-theme-32.png</file>
+   <file>images/icons/view-refresh-16.png</file>
+   <file>images/icons/view-refresh-22.png</file>
+   <file>images/icons/view-refresh-32.png</file>
    <file>images/refresh.png</file>
    <file>images/sort.png</file>
    <file>images/switch.png</file>

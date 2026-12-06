@@ -12,6 +12,9 @@
 #include "qjsonmodel.h"
 #include "qjsoncontainer.h"
 #include "qjsondiff.h"
+#include "update/releasecheck.h"
+
+class QLabel;
 
 namespace Ui {
 class MainWindow;
@@ -58,6 +61,21 @@ private:
     Ui::MainWindow *ui;
 
     void loadLastPaths();
+
+    void createHelpMenu();
+    void showAbout();
+    // Newer releases: looked for quietly once a day, or at once from the Help menu.
+    void checkForUpdates(bool asked);
+    void showNewRelease();
+    void updateTo(const ReleaseCheck::Release &release);
+    // The status bar is there only to tell about a newer release.
+    void setUpdateShown(bool shown);
+
+    ReleaseCheck *m_releaseCheck = nullptr;
+    bool m_updateAsked = false;             // the check under way was asked for: its answer is told
+    QLabel *m_updateLabel = nullptr;
+    QAction *m_updateAction = nullptr;
+    ReleaseCheck::Release m_newRelease;
 
 private slots:
     void actionPreferences_triggered();
