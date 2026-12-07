@@ -16,7 +16,8 @@ INCLUDEPATH += ../..
 SOURCES += \
     test_rulecli.cpp \
     ../../rulecomparecli.cpp \
-    ../../jsonrulecompare.cpp
+    ../../jsonrulecompare.cpp \
+    ../../jsonrulecompare_v2.cpp
 
 HEADERS += \
     ../../rulecomparecli.h \

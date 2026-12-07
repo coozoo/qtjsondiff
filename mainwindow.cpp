@@ -7,6 +7,7 @@
 #include "httprequestconfig.h"
 #include "update/updater.h"
 #include "icons.h"
+#include "qjsoncomparelist.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -231,6 +232,22 @@ void MainWindow::openLast_action_toggled(bool state)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    // rules made in a compare list live only in memory until saved
+    for (QJsonCompareList *list : m_tabs->lists())
+        {
+            if (!list->isRulesModified())
+                continue;
+            const auto answer = QMessageBox::question(this, tr("Unsaved rules"),
+                tr("The rules of a compare list were changed and not saved. Save them?"),
+                QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+            if (answer == QMessageBox::Cancel
+                    || (answer == QMessageBox::Save && !list->saveRulesInteractive()))
+                {
+                    event->ignore();
+                    return;
+                }
+        }
+
     PREF_INST->activeTabIndex = ui->tabWidget->currentIndex();
     PREF_INST->mainWindowGeometry = saveGeometry();
     PREF_INST->mainWindowState = saveState();

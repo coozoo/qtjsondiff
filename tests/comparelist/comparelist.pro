@@ -15,6 +15,7 @@ SOURCES += \
     test_comparelist.cpp \
     ../../qjsoncomparelist.cpp \
     ../../jsonrulecompare.cpp \
+    ../../jsonrulecompare_v2.cpp \
     ../../rulecomparecli.cpp \
     ../../qjsondiff.cpp \
     ../../qjsoncontainer.cpp \

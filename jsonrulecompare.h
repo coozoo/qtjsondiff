@@ -24,6 +24,24 @@
  *   canBeNull / canBeString / canBeNumber / canBeBool
  *                     the other side may have this type instead
  *   description       free text, shown in the debug log only
+ *
+ * Rules version 2: a rules file with "version": 2 next to "rules".
+ * Version 1 files keep the behaviour above, word for word.
+ *   - Paths have no types: key names and [i] joined with dots, for example
+ *     [0].data.createdTimestamp. In a rule, [x] is any index and * any
+ *     key. A key holding '.', '[', '*' or '\' is written with a '\' before it.
+ *   - One pass compares both documents: keys missing on either side are
+ *     named once, nothing is reported twice. Object sizes are not reported
+ *     (the missing keys are); array sizes are.
+ *   - Every rule matching a path applies, and a rule on an object or array
+ *     applies to everything inside it.
+ *   - canBe* allow the type on either side: canBeNull lets null stand for a
+ *     value in json1 or in json2.
+ *   - matchBy "<key>" on an array pairs its objects by that key's value
+ *     instead of by position.
+ *   - "$extends": "name" (or a list) in a rule set takes the rules of other
+ *     sets too, for example "default".
+ *   - What the rules hid is listed (getignoredlist), with the description.
  */
 class JsonRuleCompare : public QObject
 {
@@ -114,6 +132,23 @@ public:
     bool compareit(const QString &json1, const QString &json2, const QString &type, bool swapcomparison, QStringList &descr, bool &result) const;
     void start();
 
+    // Format of jsonCompareRulesObj: 1 (default) or 2, see above.
+    void setrulesVersion(int version) { rulesVersion = version; }
+    int getrulesVersion() const { return rulesVersion; }
+    // The rule path of each difference in difflist, same order; empty for a
+    // line without one (unreadable JSON).
+    QStringList getdiffpaths() const { return diffpaths; }
+    // Version 2: what the rules hid, one line each.
+    QStringList getignoredlist() const { return ignoredlist; }
+
+    static int newestRulesVersion() { return 2; }
+    // The path in a version 1 difference line, empty when it has none.
+    static QString pathOfDifference(const QString &line);
+    // Every [n] of a path made [x] (any index).
+    static QString anyIndexPath(const QString &path);
+    // A key as a version 2 path step: '.', '[', '*' and '\' escaped.
+    static QString escapeKey(const QString &key);
+
     static QString typeName(int mType);
     // Rule set for a message: the frame's data.type when the rules have it,
     // else "default" when they have that, else "" (no rules).
@@ -124,11 +159,13 @@ public:
     static QStringList defaultRuleLocations(const QString &configFolder);
     // The "rules" object of one rules file; empty with error set when the
     // file can't be read, isn't JSON or has no "rules" object.
-    static QJsonObject loadRulesFile(const QString &path, QString *error = nullptr);
+    // version: the file's "version", 1 when it has none. A version newer
+    // than newestRulesVersion() is an error.
+    static QJsonObject loadRulesFile(const QString &path, QString *error = nullptr, int *version = nullptr);
     // The "rules" object of the first readable file of candidates. usedPath
     // and error tell what was read and what went wrong on the way.
     static QJsonObject loadRules(const QStringList &candidates, QString *usedPath = nullptr,
-                                 QString *error = nullptr);
+                                 QString *error = nullptr, int *version = nullptr);
 
 private:
     struct Rule
@@ -148,7 +185,12 @@ private:
                       const QString &path, const QJsonObject &ruleSet, bool swapcomparison,
                       QStringList &descr, bool &result) const;
 
+    void startV2();
+
     QJsonObject jsonCompareRulesObj;
+    int rulesVersion = 1;
+    QStringList diffpaths;
+    QStringList ignoredlist;
     QString jsontemplate1;
     QString jsontemplate2;
     QStringList difflist;

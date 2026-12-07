@@ -16,7 +16,6 @@ class QLineEdit;
 class QListView;
 class QSplitter;
 class QStandardItemModel;
-class QStringListModel;
 class QTableView;
 class QToolButton;
 class QWidget;
@@ -30,6 +29,12 @@ class QWidget;
  * The rules bar (toggled by the "Rules" button, like the browse bar of
  * QJsonContainer) tells which rules apply and opens, reloads or resets
  * them. Changing the rules compares every row again.
+ *
+ * Rules can be made from the differences: right click a difference and
+ * pick what the rule allows (its value, its absence, ...), for that
+ * element or for any array index. "Edit..." shows the whole rules file
+ * as JSON; "Save" writes it. What the rules hid is listed, greyed, under
+ * the differences.
  *
  * Like QJsonContainer, the widget puts its layout on the parent:
  *   new QJsonCompareList(ui->comparelist_tab);
@@ -54,14 +59,34 @@ public:
     QString getJson1() const;
     QString getJson2() const;
     QStringList differences(int row) const;
+    // Rule path of each difference of the row, same order.
+    QStringList differencePaths(int row) const;
+    // What the rules hid in the row (rules version 2).
+    QStringList ignored(int row) const;
     bool isDifferent(int row) const;
     QString ruleSetUsed(int row) const;
 
     // Rules. sourcePath is only shown (and saved by hosts); setRules
-    // with an empty object means "no rules".
-    void setRules(const QJsonObject &rules, const QString &sourcePath = QString());
+    // with an empty object means "no rules". version: the rules format,
+    // see JsonRuleCompare.
+    void setRules(const QJsonObject &rules, const QString &sourcePath = QString(), int version = 1);
     QJsonObject rules() const { return mRules; }
     QString rulesPath() const { return mRulesPath; }
+    int rulesVersion() const { return mRulesVersion; }
+    // The format used while there are no rules, and so for rules made
+    // from scratch here. 1 by default.
+    void setNewRulesVersion(int version);
+    int newRulesVersion() const { return mNewRulesVersion; }
+
+    // Adds flag (ignoreValue, ignoreExistence, ignoreArrObjSize, skip,
+    // canBeNull, canBeString, canBeNumber, canBeBool) to the rule for path
+    // in ruleSet (empty: the chosen set, else "default"); makes the set
+    // and the rule when missing. Compares every row again.
+    bool addRule(const QString &path, const QString &flag, const QString &ruleSet = QString());
+    // Rules changed here and not saved yet.
+    bool isRulesModified() const { return mRulesModified; }
+    // Writes the rules (with "version" when it is above 1); returns why not.
+    QString saveRules(const QString &path);
     // Reads a rules file; on error keeps the current rules and returns why.
     QString loadRulesFile(const QString &path);
     // The first readable comparerules.json of
@@ -111,6 +136,11 @@ public slots:
     void addFoldersDialog();
     // Compares every row again with the current rules.
     void recompareAll();
+    // Save to the rules path, or ask where when there is none. False when
+    // cancelled or failed.
+    bool saveRulesInteractive();
+    bool saveRulesAs();
+    void editRulesDialog();
 
 private:
     struct Row
@@ -122,12 +152,17 @@ private:
         QString json2;
         QString usedRuleSet;
         QStringList differences;
+        QStringList paths;          // rule path per difference
+        QStringList ignored;        // what the rules hid (version 2)
         bool different = false;
         QString time;
     };
 
     QJsonObject mRules;
     QString mRulesPath;
+    int mRulesVersion = 1;
+    int mNewRulesVersion = 1;
+    bool mRulesModified = false;
     QString mForcedRuleSet;
     bool mSwap = true;
     int mMaxRows = 0;
@@ -140,6 +175,7 @@ private:
     QToolButton *mAddFilesButton;
     QToolButton *mAddFoldersButton;
     QToolButton *mClearButton;
+    QToolButton *mSaveButton;
     QWidget *mRulesBar;
     QLineEdit *mRulesPathEdit;
     QComboBox *mRuleSetCombo;
@@ -147,7 +183,7 @@ private:
     QTableView *mTable;
     QStandardItemModel *mModel;
     QListView *mDiffList;
-    QStringListModel *mDiffModel;
+    QStandardItemModel *mDiffModel;
     QSplitter *mTopSplitter;
     QSplitter *mMainSplitter;
     QJsonDiff *mDiff;
@@ -161,6 +197,9 @@ private:
     void fillRuleSetCombo();
     void onSelectionChanged();
     void showContextMenu(const QPoint &pos);
+    void showDiffMenu(const QPoint &pos);
+    void showDifferences(int row);
+    void applyRules(const QJsonObject &rules, int version, bool modified);
     int selectedRow() const;
 };
 

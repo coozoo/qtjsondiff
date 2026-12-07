@@ -15,4 +15,5 @@ SUBDIRS = \
     cli \
     rulecompare \
     rulecli \
-    comparelist
+    comparelist \
+    rulesv2

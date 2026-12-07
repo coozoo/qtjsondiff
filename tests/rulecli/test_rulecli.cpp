@@ -169,6 +169,26 @@ private slots:
         QCOMPARE(run({"--no-such-option", a, a}), int(RuleCompareCli::Error));
     }
 
+    void rulesVersion2()
+    {
+        write("rules2.json", R"json({"version":2,"rules":{"default":{"ts":{"ignoreValue":true,"description":"time"}}}})json");
+        const QString a = mDir.filePath("a.json");
+        const QString ts = mDir.filePath("a_ts.json");
+        const QString b = mDir.filePath("b.json");
+        QCOMPARE(run({"--rules", mDir.filePath("rules2.json"), a, b}), int(RuleCompareCli::Different));
+        // one pass, no marks, no type in the path
+        QVERIFY2(mOut.contains("    Values are different: v; json1: 1; json2: 2\n"), qPrintable(mOut));
+        QVERIFY(!mOut.contains("ErrorKey"));
+        QCOMPARE(run({"--rules", mDir.filePath("rules2.json"), a, ts}), int(RuleCompareCli::Equal));
+        QVERIFY(!mOut.contains("Ignored"));
+        QCOMPARE(run({"--rules", mDir.filePath("rules2.json"), "--show-ignored", a, ts}), int(RuleCompareCli::Equal));
+        QVERIFY2(mOut.contains("Ignored (ignoreValue): Values are different: ts; json1: 1; json2: 2 [time]"), qPrintable(mOut));
+        QCOMPARE(run({"--rules", mDir.filePath("rules2.json"), "--show-ignored", "--format", "json", a, ts}),
+                 int(RuleCompareCli::Equal));
+        QCOMPARE(QJsonDocument::fromJson(mOut.toUtf8()).object().value("pairs").toArray().at(0).toObject()
+                     .value("ignored").toArray().size(), 1);
+    }
+
     void helpExitsZero()
     {
         QCOMPARE(run({"--help"}), int(RuleCompareCli::Equal));

@@ -16,7 +16,8 @@ DEFINES += SRCDIR=\\\"$$PWD/\\\"
 
 SOURCES += \
     test_rulecompare.cpp \
-    ../../jsonrulecompare.cpp
+    ../../jsonrulecompare.cpp \
+    ../../jsonrulecompare_v2.cpp
 
 HEADERS += \
     ../../jsonrulecompare.h

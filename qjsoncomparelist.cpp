@@ -4,6 +4,7 @@
 #include "jsonrulecompare.h"
 #include "rulecomparecli.h"
 #include "qjsondiff.h"
+#include "jsonsyntaxhighlighter.h"
 #include "preferences/preferences.h"
 
 #include <QApplication>
@@ -11,6 +12,15 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDebug>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFontDatabase>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QTextCursor>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -26,7 +36,6 @@
 #include <QSplitter>
 #include <QStandardItemModel>
 #include <QStandardPaths>
-#include <QStringListModel>
 #include <QTableView>
 #include <QTextStream>
 #include <QToolButton>
@@ -35,6 +44,9 @@
 
 namespace
 {
+const int PathRole = Qt::UserRole + 1;
+const int IgnoredRole = Qt::UserRole + 2;
+
 enum Column
 {
     ColDescription,
@@ -109,6 +121,14 @@ QJsonCompareList::QJsonCompareList(QWidget *parent)
     auto *openButton = toolButton(mRulesBar, QStringLiteral("document-open"), tr("Open..."), tr("Open a rules file"));
     auto *reloadButton = toolButton(mRulesBar, QStringLiteral("view-refresh"), tr("Reload"), tr("Read the rules file again"));
     auto *resetButton = toolButton(mRulesBar, QStringLiteral("edit-clear"), tr("Reset"), tr("No rules: compare everything"));
+    auto *editButton = toolButton(mRulesBar, QStringLiteral("document-edit"), tr("Edit..."),
+                                  tr("The whole rules file as JSON"));
+    mSaveButton = toolButton(mRulesBar, QStringLiteral("document-save"), tr("Save"),
+                             tr("Write the rules to their file (the arrow: save as)"));
+    auto *saveMenu = new QMenu(mSaveButton);
+    saveMenu->addAction(tr("Save as..."), this, [this]() { saveRulesAs(); });
+    mSaveButton->setMenu(saveMenu);
+    mSaveButton->setPopupMode(QToolButton::MenuButtonPopup);
     mRuleSetCombo = new QComboBox(mRulesBar);
     mRuleSetCombo->setToolTip(tr("Rule set for every row. Automatic: the message's data.type "
                                  "when the rules have it, else \"default\""));
@@ -118,6 +138,8 @@ QJsonCompareList::QJsonCompareList(QWidget *parent)
     barLayout->addWidget(openButton);
     barLayout->addWidget(reloadButton);
     barLayout->addWidget(resetButton);
+    barLayout->addWidget(editButton);
+    barLayout->addWidget(mSaveButton);
     barLayout->addWidget(new QLabel(tr("Set:"), mRulesBar));
     barLayout->addWidget(mRuleSetCombo);
     barLayout->addWidget(mRulesStatus);
@@ -136,16 +158,18 @@ QJsonCompareList::QJsonCompareList(QWidget *parent)
     mTable->setContextMenuPolicy(Qt::CustomContextMenu);
     mTable->setColumnWidth(ColDescription, 160);
     mTable->setColumnWidth(ColRuleSet, 90);
-    mTable->setColumnWidth(ColResult, 120);
+    mTable->setColumnWidth(ColResult, 170);
     mTable->setColumnWidth(ColJson1, 200);
     mTable->setColumnWidth(ColJson2, 200);
     mTable->horizontalHeader()->setStretchLastSection(true);
 
-    mDiffModel = new QStringListModel(this);
+    mDiffModel = new QStandardItemModel(this);
     mDiffList = new QListView(host);
     mDiffList->setModel(mDiffModel);
     mDiffList->setEditTriggers(QAbstractItemView::NoEditTriggers);
     mDiffList->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    mDiffList->setContextMenuPolicy(Qt::CustomContextMenu);
+    mDiffList->setToolTip(tr("Right click a difference to make a rule for it"));
 
     mTopSplitter = new QSplitter(Qt::Horizontal, host);
     mTopSplitter->addWidget(mTable);
@@ -188,6 +212,9 @@ QJsonCompareList::QJsonCompareList(QWidget *parent)
             loadRulesFile(mRulesPathEdit->text());
     });
     connect(resetButton, &QToolButton::clicked, this, &QJsonCompareList::resetRules);
+    connect(editButton, &QToolButton::clicked, this, &QJsonCompareList::editRulesDialog);
+    connect(mSaveButton, &QToolButton::clicked, this, [this]() { saveRulesInteractive(); });
+    connect(mDiffList, &QWidget::customContextMenuRequested, this, &QJsonCompareList::showDiffMenu);
     connect(mRulesPathEdit, &QLineEdit::returnPressed, this, [this]()
     {
         if (!mRulesPathEdit->text().isEmpty())
@@ -214,6 +241,8 @@ void QJsonCompareList::compareRow(Row &row) const
         row.usedRuleSet.clear();
         row.differences = QStringList{row.onlyIn == QLatin1String("left") ? tr("Only in the left folder")
                                                                           : tr("Only in the right folder")};
+        row.paths = QStringList{QString()};
+        row.ignored.clear();
         row.different = true;
         return;
     }
@@ -223,6 +252,7 @@ void QJsonCompareList::compareRow(Row &row) const
                                               : row.requestedRuleSet;
     JsonRuleCompare compare;
     compare.setjsonCompareRulesObj(mRules);
+    compare.setrulesVersion(mRulesVersion);
     compare.setenableSwapCompare(mSwap);
     compare.setjsontemplate1(row.json1);
     compare.setjsontemplate2(row.json2);
@@ -230,15 +260,19 @@ void QJsonCompareList::compareRow(Row &row) const
     compare.start();
     row.usedRuleSet = used;
     row.differences = compare.getdifflist();
+    row.paths = compare.getdiffpaths();
+    row.ignored = compare.getignoredlist();
     row.different = compare.getresult();
 }
 
 void QJsonCompareList::showRow(int index)
 {
     const Row &row = mRows.at(index);
-    const QString result = !row.different ? tr("equal")
-                         : row.differences.size() == 1 ? tr("1 difference")
-                                                       : tr("%1 differences").arg(row.differences.size());
+    QString result = !row.different ? tr("equal")
+                   : row.differences.size() == 1 ? tr("1 difference")
+                                                 : tr("%1 differences").arg(row.differences.size());
+    if (!row.ignored.isEmpty())
+        result += tr(", %1 ignored").arg(row.ignored.size());
     const QStringList texts{row.description, row.usedRuleSet, result,
                             preview(row.json1), preview(row.json2), row.time};
     const QColor color = PREF_INST->diffColor(row.different ? Huge : Identical);
@@ -291,7 +325,7 @@ void QJsonCompareList::clear()
     mTable->clearSelection();
     mRows.clear();
     mModel->setRowCount(0);
-    mDiffModel->setStringList(QStringList());
+    mDiffModel->clear();
 }
 
 int QJsonCompareList::count() const
@@ -322,6 +356,16 @@ QStringList QJsonCompareList::differences(int row) const
     return row >= 0 && row < mRows.size() ? mRows.at(row).differences : QStringList();
 }
 
+QStringList QJsonCompareList::differencePaths(int row) const
+{
+    return row >= 0 && row < mRows.size() ? mRows.at(row).paths : QStringList();
+}
+
+QStringList QJsonCompareList::ignored(int row) const
+{
+    return row >= 0 && row < mRows.size() ? mRows.at(row).ignored : QStringList();
+}
+
 bool QJsonCompareList::isDifferent(int row) const
 {
     return row >= 0 && row < mRows.size() && mRows.at(row).different;
@@ -341,13 +385,48 @@ void QJsonCompareList::recompareAll()
         showRow(i);
     }
     if (selected >= 0)
-        mDiffModel->setStringList(mRows.at(selected).differences);
+        showDifferences(selected);
 }
 
-void QJsonCompareList::setRules(const QJsonObject &rules, const QString &sourcePath)
+void QJsonCompareList::showDifferences(int index)
+{
+    mDiffModel->clear();
+    if (index < 0 || index >= mRows.size())
+        return;
+    const Row &row = mRows.at(index);
+    for (int i = 0; i < row.differences.size(); ++i)
+    {
+        auto *item = new QStandardItem(row.differences.at(i));
+        item->setToolTip(row.differences.at(i));
+        item->setData(row.paths.value(i), PathRole);
+        item->setData(false, IgnoredRole);
+        mDiffModel->appendRow(item);
+    }
+    for (const QString &line : row.ignored)
+    {
+        auto *item = new QStandardItem(line);
+        item->setToolTip(line);
+        item->setData(true, IgnoredRole);
+        item->setForeground(QColor(Qt::gray));
+        QFont font = item->font();
+        font.setItalic(true);
+        item->setFont(font);
+        mDiffModel->appendRow(item);
+    }
+}
+
+void QJsonCompareList::setRules(const QJsonObject &rules, const QString &sourcePath, int version)
+{
+    mRulesPath = sourcePath;
+    applyRules(rules, version, false);
+}
+
+void QJsonCompareList::applyRules(const QJsonObject &rules, int version, bool modified)
 {
     mRules = rules;
-    mRulesPath = sourcePath;
+    // no rules: compare the way new rules will be made
+    mRulesVersion = mRules.isEmpty() && !modified ? mNewRulesVersion : version;
+    mRulesModified = modified;
     if (!mForcedRuleSet.isEmpty() && !mRules.value(mForcedRuleSet).isObject())
         mForcedRuleSet.clear();
     mRulesStatus->setStyleSheet(QString());
@@ -357,10 +436,140 @@ void QJsonCompareList::setRules(const QJsonObject &rules, const QString &sourceP
     emit rulesChanged();
 }
 
+void QJsonCompareList::setNewRulesVersion(int version)
+{
+    mNewRulesVersion = qBound(1, version, JsonRuleCompare::newestRulesVersion());
+    if (mRules.isEmpty() && !mRulesModified && mRulesVersion != mNewRulesVersion)
+    {
+        mRulesVersion = mNewRulesVersion;
+        recompareAll();
+    }
+}
+
+bool QJsonCompareList::addRule(const QString &path, const QString &flag, const QString &ruleSet)
+{
+    static const QStringList flags{"ignoreValue", "ignoreExistence", "ignoreArrObjSize", "skip",
+                                   "canBeNull", "canBeString", "canBeNumber", "canBeBool"};
+    if (path.isEmpty() || !flags.contains(flag))
+        return false;
+    QString set = ruleSet;
+    if (set.isEmpty())
+        set = mForcedRuleSet.isEmpty() ? QStringLiteral("default") : mForcedRuleSet;
+    QJsonObject rules = mRules;
+    QJsonObject setObject = rules.value(set).toObject();
+    QJsonObject entry = setObject.value(path).toObject();
+    entry.insert(flag, true);
+    setObject.insert(path, entry);
+    rules.insert(set, setObject);
+    applyRules(rules, mRulesVersion, true);
+    return true;
+}
+
+QString QJsonCompareList::saveRules(const QString &path)
+{
+    QJsonObject root;
+    if (mRulesVersion > 1)
+        root.insert(QStringLiteral("version"), mRulesVersion);
+    root.insert(QStringLiteral("rules"), mRules);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return QStringLiteral("%1: %2").arg(path, file.errorString());
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    if (!file.flush())
+        return QStringLiteral("%1: %2").arg(path, file.errorString());
+    mRulesPath = path;
+    mRulesModified = false;
+    updateRulesUi();
+    emit rulesChanged();
+    return QString();
+}
+
+bool QJsonCompareList::saveRulesInteractive()
+{
+    if (mRulesPath.isEmpty() || mRulesPath.startsWith(QLatin1Char(':')))
+        return saveRulesAs();
+    const QString error = saveRules(mRulesPath);
+    if (!error.isEmpty())
+        QMessageBox::warning(this, tr("Save rules"), error);
+    return error.isEmpty();
+}
+
+bool QJsonCompareList::saveRulesAs()
+{
+    const QString start = mRulesPath.isEmpty() || mRulesPath.startsWith(QLatin1Char(':'))
+                              ? QDir::homePath() + QStringLiteral("/comparerules.json")
+                              : mRulesPath;
+    const QString path = QFileDialog::getSaveFileName(this, tr("Save rules"), start,
+                                                      tr("JSON (*.json);;All files (*)"));
+    if (path.isEmpty())
+        return false;
+    const QString error = saveRules(path);
+    if (!error.isEmpty())
+        QMessageBox::warning(this, tr("Save rules"), error);
+    return error.isEmpty();
+}
+
+void QJsonCompareList::editRulesDialog()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Rules"));
+    dialog.resize(700, 600);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *help = new QLabel(tr("\"version\": 1 paths carry types, \"version\": 2 paths are plain "
+                               "(key.sub[3]), [x] is any index, * any key."), &dialog);
+    help->setWordWrap(true);
+    auto *editor = new QPlainTextEdit(&dialog);
+    editor->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    new JsonSyntaxHighlighter(editor->document());
+    QJsonObject root;
+    root.insert(QStringLiteral("version"), mRulesVersion);
+    root.insert(QStringLiteral("rules"), mRules);
+    editor->setPlainText(QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Indented)));
+    auto *error = new QLabel(&dialog);
+    error->setStyleSheet(QStringLiteral("color: red"));
+    error->setWordWrap(true);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(help);
+    layout->addWidget(editor, 1);
+    layout->addWidget(error);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, [&]()
+    {
+        QJsonParseError parseError;
+        const QJsonDocument doc = QJsonDocument::fromJson(editor->toPlainText().toUtf8(), &parseError);
+        if (parseError.error != QJsonParseError::NoError)
+        {
+            error->setText(tr("%1 at offset %2").arg(parseError.errorString()).arg(parseError.offset));
+            QTextCursor cursor = editor->textCursor();
+            cursor.setPosition(parseError.offset);
+            editor->setTextCursor(cursor);
+            return;
+        }
+        const QJsonValue rules = doc.object().value(QStringLiteral("rules"));
+        const int version = doc.object().value(QStringLiteral("version")).toInt(1);
+        if (!rules.isObject())
+        {
+            error->setText(tr("There is no \"rules\" object"));
+            return;
+        }
+        if (version < 1 || version > JsonRuleCompare::newestRulesVersion())
+        {
+            error->setText(tr("Version %1 is not known; 1 or %2").arg(version).arg(JsonRuleCompare::newestRulesVersion()));
+            return;
+        }
+        if (rules.toObject() != mRules || version != mRulesVersion)
+            applyRules(rules.toObject(), version, true);
+        dialog.accept();
+    });
+    dialog.exec();
+}
+
 QString QJsonCompareList::loadRulesFile(const QString &path)
 {
     QString error;
-    const QJsonObject rules = JsonRuleCompare::loadRulesFile(path, &error);
+    int version = 1;
+    const QJsonObject rules = JsonRuleCompare::loadRulesFile(path, &error, &version);
     if (!error.isEmpty())
     {
         mRulesPathEdit->setText(path);
@@ -369,16 +578,18 @@ QString QJsonCompareList::loadRulesFile(const QString &path)
         mRulesStatus->setToolTip(error);
         return error;
     }
-    setRules(rules, path);
+    setRules(rules, path, version);
     return QString();
 }
 
 QString QJsonCompareList::loadDefaultRules(const QString &configFolder)
 {
     QString used;
-    const QJsonObject rules = JsonRuleCompare::loadRules(JsonRuleCompare::defaultRuleLocations(configFolder), &used);
+    int version = 1;
+    const QJsonObject rules = JsonRuleCompare::loadRules(JsonRuleCompare::defaultRuleLocations(configFolder),
+                                                         &used, nullptr, &version);
     if (!used.isEmpty())
-        setRules(rules, used);
+        setRules(rules, used, version);
     return used;
 }
 
@@ -418,17 +629,20 @@ void QJsonCompareList::updateRulesUi()
     QFont font = mRulesButton->font();
     font.setBold(hasRules());
     mRulesButton->setFont(font);
-    if (!hasRules())
+    mSaveButton->setEnabled(hasRules() || mRulesModified);
+    if (!hasRules() && !mRulesModified)
     {
         mRulesButton->setText(tr("No rules"));
         mRulesStatus->setText(tr("everything is compared"));
         mRulesStatus->setToolTip(QString());
         return;
     }
-    const QString name = mRulesPath.isEmpty() ? tr("rules") : QFileInfo(mRulesPath).fileName();
+    QString name = mRulesPath.isEmpty() ? tr("unsaved") : QFileInfo(mRulesPath).fileName();
+    if (mRulesModified)
+        name += QLatin1Char('*');
     const QString set = mForcedRuleSet.isEmpty() ? tr("auto") : mForcedRuleSet;
     mRulesButton->setText(tr("Rules: %1 (%2)").arg(name, set));
-    mRulesStatus->setText(tr("%n rule set(s)", nullptr, int(mRules.size())));
+    mRulesStatus->setText(tr("v%1, %2 set(s)").arg(mRulesVersion).arg(mRules.size()));
     mRulesStatus->setToolTip(mRulesPath);
 }
 
@@ -513,11 +727,11 @@ void QJsonCompareList::onSelectionChanged()
     const int row = selectedRow();
     if (row < 0)
     {
-        mDiffModel->setStringList(QStringList());
+        mDiffModel->clear();
     }
     else
     {
-        mDiffModel->setStringList(mRows.at(row).differences);
+        showDifferences(row);
         if (!mDiffHolder->isHidden())
         {
             mDiff->loadJsonLeft(mRows.at(row).json1.isEmpty() ? QStringLiteral("{}") : mRows.at(row).json1);
@@ -619,4 +833,47 @@ void QJsonCompareList::showContextMenu(const QPoint &pos)
         QDir().mkpath(dir);
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
     }
+}
+
+void QJsonCompareList::showDiffMenu(const QPoint &pos)
+{
+    const QModelIndex index = mDiffList->indexAt(pos);
+    if (!index.isValid())
+        return;
+    const QString path = index.data(PathRole).toString();
+    const bool ignored = index.data(IgnoredRole).toBool();
+    const int row = selectedRow();
+    QString set = row >= 0 ? mRows.at(row).usedRuleSet : QString();
+
+    QMenu menu;
+    menu.addAction(tr("Copy"), this, [index]() { QApplication::clipboard()->setText(index.data().toString()); });
+    if (!path.isEmpty())
+        menu.addAction(tr("Copy path"), this, [path]() { QApplication::clipboard()->setText(path); });
+    if (!ignored && !path.isEmpty())
+    {
+        const QString target = set.isEmpty() ? (mForcedRuleSet.isEmpty() ? QStringLiteral("default") : mForcedRuleSet)
+                                             : set;
+        const auto addFlags = [this, target](QMenu *sub, const QString &rulePath) {
+            const QList<QPair<QString, QString>> choices{
+                {tr("Ignore the value"), "ignoreValue"},
+                {tr("Ignore when it is missing"), "ignoreExistence"},
+                {tr("Ignore the array size"), "ignoreArrObjSize"},
+                {tr("Skip it and everything inside"), "skip"},
+                {tr("May be null"), "canBeNull"},
+                {tr("May be a string"), "canBeString"},
+                {tr("May be a number"), "canBeNumber"},
+                {tr("May be true/false"), "canBeBool"}};
+            for (const auto &choice : choices)
+            {
+                const QString flag = choice.second;
+                sub->addAction(choice.first, this, [this, rulePath, flag, target]() { addRule(rulePath, flag, target); });
+            }
+        };
+        menu.addSeparator();
+        addFlags(menu.addMenu(tr("Rule in \"%1\" for %2").arg(target, path)), path);
+        const QString any = JsonRuleCompare::anyIndexPath(path);
+        if (any != path)
+            addFlags(menu.addMenu(tr("Rule in \"%1\" for any index: %2").arg(target, any)), any);
+    }
+    menu.exec(mDiffList->viewport()->mapToGlobal(pos));
 }
