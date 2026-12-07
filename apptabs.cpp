@@ -1,10 +1,13 @@
 #include "apptabs.h"
 #include "httprequestconfig.h"
 #include "preferences/preferences.h"
+#include "qjsoncomparelist.h"
 #include "qjsoncontainer.h"
 #include "qjsondiff.h"
 
+#include <QCoreApplication>
 #include <QInputDialog>
+#include <QJsonDocument>
 #include <QMenu>
 #include <QSettings>
 #include <QTabBar>
@@ -22,7 +25,25 @@ const char kEmpty[] = "{\"empty\":\"empty\"}";
 
 QString kindName(AppTabs::Kind kind)
 {
-    return kind == AppTabs::Kind::Diff ? QStringLiteral("diff") : QStringLiteral("tree");
+    switch (kind)
+    {
+    case AppTabs::Kind::Diff: return QStringLiteral("diff");
+    case AppTabs::Kind::List: return QStringLiteral("list");
+    case AppTabs::Kind::Tree: break;
+    }
+    return QStringLiteral("tree");
+}
+
+// false for kinds written by a newer version
+bool kindFromName(const QString &name, AppTabs::Kind *kind)
+{
+    for (AppTabs::Kind k : {AppTabs::Kind::Tree, AppTabs::Kind::Diff, AppTabs::Kind::List})
+        if (kindName(k) == name)
+        {
+            *kind = k;
+            return true;
+        }
+    return false;
 }
 
 // Saved configs are what the container last had; no default headers merged.
@@ -83,7 +104,13 @@ QString AppTabs::nextTitle(Kind kind) const
     for (int i = 0; i < mTabs->count(); ++i)
         if (page(i)->property(kKind).toInt() == int(kind))
             ++count;
-    return kind == Kind::Diff ? tr("Diff %1").arg(count + 1) : tr("Tree %1").arg(count + 1);
+    switch (kind)
+    {
+    case Kind::Diff: return tr("Diff %1").arg(count + 1);
+    case Kind::List: return tr("Compare list %1").arg(count + 1);
+    case Kind::Tree: break;
+    }
+    return tr("Tree %1").arg(count + 1);
 }
 
 int AppTabs::addTab(Kind kind, const QString &title)
@@ -98,6 +125,12 @@ int AppTabs::addTab(Kind kind, const QString &title)
         connect(tree, &QJsonContainer::sJsonFileLoaded, tabPage,
                 [tabPage](const QString &path) { tabPage->setProperty(kPath, path); });
         tabPage->setProperty(kWidget, QVariant::fromValue<QObject *>(tree));
+    }
+    else if (kind == Kind::List)
+    {
+        auto *list = new QJsonCompareList(tabPage);
+        list->loadDefaultRules(QCoreApplication::applicationName());
+        tabPage->setProperty(kWidget, QVariant::fromValue<QObject *>(list));
     }
     else
     {
@@ -161,6 +194,41 @@ QJsonDiff *AppTabs::diffAt(int index) const
     return qobject_cast<QJsonDiff *>(tabPage->property(kWidget).value<QObject *>());
 }
 
+QJsonCompareList *AppTabs::listAt(int index) const
+{
+    QWidget *tabPage = page(index);
+    if (!tabPage || tabPage->property(kKind).toInt() != int(Kind::List))
+        return nullptr;
+    return qobject_cast<QJsonCompareList *>(tabPage->property(kWidget).value<QObject *>());
+}
+
+QList<QJsonCompareList *> AppTabs::lists() const
+{
+    QList<QJsonCompareList *> all;
+    for (int i = 0; i < mTabs->count(); ++i)
+        if (QJsonCompareList *list = listAt(i))
+            all << list;
+    return all;
+}
+
+int AppTabs::addDiffToList(int index)
+{
+    QJsonDiff *diff = diffAt(index);
+    if (!diff)
+        return -1;
+    int target = -1;
+    for (int i = 0; i < mTabs->count() && target < 0; ++i)
+        if (listAt(i))
+            target = i;
+    if (target < 0)
+        target = addTab(Kind::List);
+    const auto text = [](QJsonContainer *side) {
+        return QString::fromUtf8(side->getJsonModel()->getJsonDocument().toJson(QJsonDocument::Compact));
+    };
+    listAt(target)->addItem(mTabs->tabText(index), QString(), text(diff->left_cont), text(diff->right_cont));
+    return target;
+}
+
 QList<QJsonContainer *> AppTabs::trees() const
 {
     QList<QJsonContainer *> all;
@@ -202,6 +270,14 @@ void AppTabs::save(QSettings &settings) const
             settings.setValue("left_curl", diff->left_cont->requestConfig().toCurlText());
             settings.setValue("right_curl", diff->right_cont->requestConfig().toCurlText());
         }
+        else if (QJsonCompareList *list = listAt(i))
+        {
+            settings.setValue("kind", kindName(Kind::List));
+            settings.setValue("rules_path", list->rulesPath());
+            settings.setValue("rule_set", list->ruleSet());
+            settings.setValue("rules_bar", list->isRulesBarVisible());
+            settings.setValue("log", list->isLogEnabled());
+        }
     }
     settings.endArray();
 }
@@ -212,10 +288,22 @@ void AppTabs::load(QSettings &settings, bool restore)
     for (int i = 0; i < size; ++i)
     {
         settings.setArrayIndex(i);
-        const QString kind = settings.value("kind").toString();
-        if (kind != kindName(Kind::Tree) && kind != kindName(Kind::Diff))
+        Kind kind;
+        if (!kindFromName(settings.value("kind").toString(), &kind))
             continue; // written by a newer version
-        addTab(kind == kindName(Kind::Diff) ? Kind::Diff : Kind::Tree, settings.value("title").toString());
+        const int index = addTab(kind, settings.value("title").toString());
+        // a list's rules are its setup, not content: they come back always
+        if (QJsonCompareList *list = listAt(index))
+        {
+            const QString rulesPath = settings.value("rules_path").toString();
+            if (rulesPath.isEmpty())
+                list->resetRules();
+            else
+                list->loadRulesFile(rulesPath);
+            list->setRuleSet(settings.value("rule_set").toString());
+            list->setRulesBarVisible(settings.value("rules_bar", false).toBool());
+            list->setLogEnabled(settings.value("log", false).toBool());
+        }
     }
     settings.endArray();
     if (restore)
@@ -230,7 +318,8 @@ void AppTabs::restoreContent(QSettings &settings)
     {
         settings.setArrayIndex(i);
         const QString kind = settings.value("kind").toString();
-        if (kind != kindName(Kind::Tree) && kind != kindName(Kind::Diff))
+        Kind known;
+        if (!kindFromName(kind, &known))
             continue;
         if (QJsonContainer *tree = treeAt(index); tree && kind == kindName(Kind::Tree))
         {
@@ -266,15 +355,28 @@ void AppTabs::askRename(int index)
         renameTab(index, title);
 }
 
-void AppTabs::fillMenu(QMenu *menu)
+void AppTabs::addNewTabActions(QMenu *menu)
 {
     menu->addAction(tr("New &tree tab"), this, [this]() { mTabs->setCurrentIndex(addTab(Kind::Tree)); });
     menu->addAction(tr("New &diff tab"), this, [this]() { mTabs->setCurrentIndex(addTab(Kind::Diff)); });
+    menu->addAction(tr("New compare &list tab"), this, [this]() { mTabs->setCurrentIndex(addTab(Kind::List)); });
+}
+
+void AppTabs::fillMenu(QMenu *menu)
+{
+    addNewTabActions(menu);
+    QAction *toList = menu->addAction(tr("&Add current diff to compare list"), this, [this]()
+    {
+        const int target = addDiffToList(mTabs->currentIndex());
+        if (target >= 0)
+            mTabs->setCurrentIndex(target);
+    });
     menu->addSeparator();
     QAction *rename = menu->addAction(tr("&Rename tab..."), this, [this]() { askRename(mTabs->currentIndex()); });
     QAction *close = menu->addAction(tr("&Close tab"), this, [this]() { closeTab(mTabs->currentIndex()); });
-    connect(menu, &QMenu::aboutToShow, this, [this, rename, close]()
+    connect(menu, &QMenu::aboutToShow, this, [this, rename, close, toList]()
     {
+        toList->setEnabled(diffAt(mTabs->currentIndex()) != nullptr);
         const bool canChange = !isPinned(mTabs->currentIndex());
         rename->setEnabled(canChange);
         close->setEnabled(canChange);
@@ -285,8 +387,14 @@ void AppTabs::showTabMenu(const QPoint &pos)
 {
     const int index = mTabs->tabBar()->tabAt(pos);
     QMenu menu;
-    menu.addAction(tr("New &tree tab"), this, [this]() { mTabs->setCurrentIndex(addTab(Kind::Tree)); });
-    menu.addAction(tr("New &diff tab"), this, [this]() { mTabs->setCurrentIndex(addTab(Kind::Diff)); });
+    addNewTabActions(&menu);
+    if (diffAt(index))
+        menu.addAction(tr("&Add to compare list"), this, [this, index]()
+        {
+            const int target = addDiffToList(index);
+            if (target >= 0)
+                mTabs->setCurrentIndex(target);
+        });
     if (index >= 0 && !isPinned(index))
     {
         menu.addSeparator();

@@ -5,6 +5,7 @@
 #include <QList>
 #include <QString>
 
+class QJsonCompareList;
 class QJsonContainer;
 class QJsonDiff;
 class QMenu;
@@ -29,7 +30,8 @@ public:
     enum class Kind
     {
         Tree,
-        Diff
+        Diff,
+        List
     };
 
     explicit AppTabs(QTabWidget *tabs, QObject *parent = nullptr);
@@ -48,8 +50,15 @@ public:
     // What a tab holds; nullptr when the tab is of the other kind.
     QJsonContainer *treeAt(int index) const;
     QJsonDiff *diffAt(int index) const;
+    QJsonCompareList *listAt(int index) const;
     QList<QJsonContainer *> trees() const;
     QList<QJsonDiff *> diffs() const;
+    QList<QJsonCompareList *> lists() const;
+
+    // Adds the pair shown in a diff tab as a row of the first compare
+    // list tab (made when there is none). Returns that tab's index, -1
+    // when index is not a diff tab.
+    int addDiffToList(int index);
 
     // The added tabs (not the pinned ones).
     void save(QSettings &settings) const;
@@ -58,7 +67,7 @@ public:
     // Loads the saved files and request configs of the added tabs.
     void restoreContent(QSettings &settings);
 
-    // "New tree tab", "New diff tab", rename / close of the current tab.
+    // "New ... tab", "Add current diff to compare list", rename / close.
     void fillMenu(QMenu *menu);
 
 private:
@@ -70,6 +79,7 @@ private:
     void showTabMenu(const QPoint &pos);
     void hideCloseButton(int index);
     QString nextTitle(Kind kind) const;
+    void addNewTabActions(QMenu *menu);
 };
 
 #endif // APPTABS_H

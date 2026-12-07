@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 
 #include "mainwindow.h"
+#include "qjsoncomparelist.h"
 #include "preferences/preferences.h"
 
 /*
@@ -245,6 +246,57 @@ private slots:
         QVERIFY(w.tabs()->closeTab(2));
         QSettings s;
         s.remove("Tabs/extra");
+    }
+
+    void diffGoesToACompareList()
+    {
+        MainWindow w;
+        AppTabs *t = w.tabs();
+        QCOMPARE(t->addDiffToList(0), -1); // the tree tab is not a diff
+        w.differ->loadLeftJsonFile(mLeft);
+        w.differ->loadRightJsonFile(mRight);
+        const int list = t->addDiffToList(1);
+        QCOMPARE(list, 2);
+        QVERIFY(t->listAt(list));
+        QCOMPARE(t->listAt(list)->count(), 1);
+        QVERIFY(t->listAt(list)->isDifferent(0));
+        // the next one goes to the same list
+        QCOMPARE(t->addDiffToList(1), list);
+        QCOMPARE(t->listAt(list)->count(), 2);
+        QCOMPARE(tabs(w)->count(), 3);
+        QVERIFY(t->closeTab(list));
+    }
+
+    void compareListSetupComesBack()
+    {
+        const QString rules = writeJson("rules.json",
+            R"json({"rules":{"default":{"side(String)":{"ignoreValue":true}},"other":{}}})json");
+        {
+            MainWindow w;
+            w.show();
+            const int index = w.tabs()->addTab(AppTabs::Kind::List, "Checks");
+            QJsonCompareList *list = w.tabs()->listAt(index);
+            QVERIFY(list->loadRulesFile(rules).isEmpty());
+            list->setRuleSet("other");
+            list->setRulesBarVisible(true);
+            list->setLogEnabled(true);
+            w.close();
+        }
+        {
+            MainWindow w;
+            QCOMPARE(tabs(w)->count(), 3);
+            QCOMPARE(tabs(w)->tabText(2), QStringLiteral("Checks"));
+            QJsonCompareList *list = w.tabs()->listAt(2);
+            QVERIFY(list);
+            QCOMPARE(list->rulesPath(), rules);
+            QCOMPARE(list->ruleSet(), QStringLiteral("other"));
+            QVERIFY(list->isRulesBarVisible());
+            QVERIFY(list->isLogEnabled());
+            QVERIFY(list->hasRules());
+            w.show();
+            QVERIFY(w.tabs()->closeTab(2));
+            w.close();
+        }
     }
 
     // Runs last: closing writes the settings back.
