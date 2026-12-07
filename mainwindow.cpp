@@ -104,8 +104,10 @@ MainWindow::MainWindow(QWidget *parent) :
     // editModeChanged so we re-apply without restart.
     connect(PREF_INST, &Preferences::editModeChanged, this, [this]()
     {
-        messageJsonCont->setEditable(PREF_INST->editableSingleTree);
-        differ->setDiffEditable(PREF_INST->editableDiffView);
+        for (QJsonContainer *tree : m_tabs->trees())
+            tree->setEditable(PREF_INST->editableSingleTree);
+        for (QJsonDiff *diff : m_tabs->diffs())
+            diff->setDiffEditable(PREF_INST->editableDiffView);
     });
     QJsonDocument data22 = QJsonDocument::fromJson("{\"empty\":\"empty\"}");
     differ->loadJsonLeft(data22);
@@ -123,6 +125,17 @@ MainWindow::MainWindow(QWidget *parent) :
     // loadLastPaths is NOT called here anymore. main.cpp calls it
     // only when the CLI gave no files, so `qtjsondiff URL` loads
     // just that URL and no previous-session fetches race with it.
+
+    // the two .ui tabs stay first and keep their settings; added tabs follow
+    m_tabs = new AppTabs(ui->tabWidget, this);
+    m_tabs->adoptPinned(ui->jsonview_tab, messageJsonCont);
+    m_tabs->adoptPinned(ui->compare_tab, differ);
+    {
+        QSettings settings;
+        m_tabs->load(settings, false);
+    }
+    ui->tabWidget->setCurrentIndex(PREF_INST->activeTabIndex);
+    m_tabs->fillMenu(ui->menuBar->addMenu(tr("&Tabs")));
 
     restoreGeometry(PREF_INST->mainWindowGeometry);
     restoreState(PREF_INST->mainWindowState);
@@ -201,6 +214,9 @@ void MainWindow::loadLastPaths()
     differ->loadLeftJsonFile(PREF_INST->differLeftPath);
     differ->loadRightJsonFile(PREF_INST->differRightPath);
     messageJsonCont->loadJsonFile(PREF_INST->jsonContainerPath);
+
+    QSettings settings;
+    m_tabs->restoreContent(settings);
 }
 
 void MainWindow::openLast_action_toggled(bool state)
@@ -238,6 +254,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
         }
 
     PREF_INST->save();
+    {
+        QSettings settings;
+        m_tabs->save(settings);
+    }
 
     QMainWindow::closeEvent(event);
 }
@@ -247,8 +267,10 @@ void MainWindow::actionPreferences_triggered()
     PreferencesDialog d;
     d.exec();
     ui->tabWidget->setTabPosition(static_cast<QTabWidget::TabPosition>(PREF_INST->tabsPosition));
-    messageJsonCont->showJsonButtonPosition();
-    differ->showJsonButtonPosition();
+    for (QJsonContainer *tree : m_tabs->trees())
+        tree->showJsonButtonPosition();
+    for (QJsonDiff *diff : m_tabs->diffs())
+        diff->showJsonButtonPosition();
 }
 
 void MainWindow::createHelpMenu()

@@ -21,6 +21,7 @@ CONFIG(release, debug|release):DEFINES += QT_NO_DEBUG_OUTPUT
 QMAKE_CXXFLAGS += -Wno-implicit-fallthrough
 
 SOURCES += main.cpp\
+    apptabs.cpp \
     commandlineparser.cpp \
     httprequestconfig.cpp \
     httprequestconfigwidget.cpp \
@@ -43,6 +44,7 @@ SOURCES += main.cpp\
     update/updater.cpp
 
 HEADERS  += mainwindow.h \
+    apptabs.h \
     commandlineparser.h \
     httprequestconfig.h \
     httprequestconfigwidget.h \
