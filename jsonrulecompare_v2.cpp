@@ -3,10 +3,13 @@
 #include "jsonrulecompare.h"
 
 #include <QJsonArray>
+#include <QLocale>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QSet>
 #include <QVector>
+
+#include <cmath>
 
 namespace
 {
@@ -163,7 +166,13 @@ QString scalarText(const QJsonValue &value)
     if (value.isBool())
         return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
     if (value.isDouble())
-        return QString::number(value.toDouble(), 'g', 10);
+    {
+        // whole numbers (ids, millisecond timestamps) in full, others as short as is exact
+        const double d = value.toDouble();
+        if (d == std::floor(d) && std::fabs(d) < 9007199254740992.0)
+            return QString::number(qint64(d));
+        return QString::number(d, 'g', QLocale::FloatingPointShortest);
+    }
     if (value.isNull())
         return QStringLiteral("null");
     return value.toString();

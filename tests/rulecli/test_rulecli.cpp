@@ -121,6 +121,22 @@ private slots:
         QVERIFY(mOut.contains("Pairs: 4, equal: 1, different: 1, missing: 2, errors: 0"));
     }
 
+    void relativeFoldersArePairedToo()
+    {
+        write("rel/l/a.json", R"({"a":1})");
+        write("rel/r/a.json", R"({"a":1})");
+        write("rel/l/sub/b.json", R"({"b":1})");
+        write("rel/r/sub/b.json", R"({"b":2})");
+        const QString before = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(mDir.filePath("rel")));
+        const int code = run({"l", "r"});
+        QDir::setCurrent(before);
+        QCOMPARE(code, int(RuleCompareCli::Different));
+        QVERIFY2(mOut.contains("EQUAL      a.json"), qPrintable(mOut));
+        QVERIFY2(mOut.contains("DIFFERENT  sub/b.json"), qPrintable(mOut));
+        QVERIFY2(mOut.contains("missing: 0"), qPrintable(mOut));
+    }
+
     void pairListFile()
     {
         write("pairs.txt", "# left\tright\n\na.json\ta_ts.json\n" + mDir.filePath("a.json").toUtf8()
