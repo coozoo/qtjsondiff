@@ -1832,6 +1832,73 @@ private slots:
         QCOMPARE(matched, 2);
     }
 
+    // Count matched / left orphan / right orphan slots of an alignment.
+    static void countAlignment(const DiffNode *a, int &matched, int &lOrph, int &rOrph)
+    {
+        matched = lOrph = rOrph = 0;
+        for (const auto &p : a->arrayAlignment)
+        {
+            if (p.first != -1 && p.second != -1) ++matched;
+            else if (p.first != -1) ++lOrph;
+            else ++rOrph;
+        }
+    }
+
+    void alignModeSingleChangedRootElementPairs()
+    {
+        // A message: one object in a root array, timestamps differ.
+        // Smart Array must pair the two objects, not grey them out.
+        QJsonModel ml, mr;
+        ml.loadJson(R"([{"channel":"/a","data":{"ts":1,"v":1}}])");
+        mr.loadJson(R"([{"channel":"/a","data":{"ts":2,"v":1}}])");
+        DiffNode L = JsonDiffEngine::snapshot(&ml);
+        DiffNode R = JsonDiffEngine::snapshot(&mr);
+        JsonDiffEngine::compare(L, R, JsonDiffEngine::Mode::FullPath, "id", true);
+        int matched, lOrph, rOrph;
+        countAlignment(&L, matched, lOrph, rOrph);
+        QCOMPARE(matched, 1);
+        QCOMPARE(lOrph, 0);
+        QCOMPARE(rOrph, 0);
+        QCOMPARE(L.children[0].color, DiffColorType::Moderate);
+        DiffNode *channel = childByKey(L.children[0], "channel");
+        QVERIFY(channel);
+        QCOMPARE(channel->color, DiffColorType::Identical);
+    }
+
+    void alignModeSingleLeftoversToldApartByKeyStayOrphans()
+    {
+        QJsonModel ml, mr;
+        ml.loadJson(R"({"a":[{"id":1,"v":1}]})");
+        mr.loadJson(R"({"a":[{"id":2,"v":1}]})");
+        DiffNode L = JsonDiffEngine::snapshot(&ml);
+        DiffNode R = JsonDiffEngine::snapshot(&mr);
+        JsonDiffEngine::compare(L, R, JsonDiffEngine::Mode::FullPath, "id", true);
+        DiffNode *a = childByKey(L, "a");
+        QVERIFY(a);
+        int matched, lOrph, rOrph;
+        countAlignment(a, matched, lOrph, rOrph);
+        QCOMPARE(matched, 0);
+        QCOMPARE(lOrph, 1);
+        QCOMPARE(rOrph, 1);
+    }
+
+    void alignModeSingleScalarLeftoversStayOrphans()
+    {
+        QJsonModel ml, mr;
+        ml.loadJson(R"({"a":[1,2]})");
+        mr.loadJson(R"({"a":[1,5]})");
+        DiffNode L = JsonDiffEngine::snapshot(&ml);
+        DiffNode R = JsonDiffEngine::snapshot(&mr);
+        JsonDiffEngine::compare(L, R, JsonDiffEngine::Mode::FullPath, QString(), true);
+        DiffNode *a = childByKey(L, "a");
+        QVERIFY(a);
+        int matched, lOrph, rOrph;
+        countAlignment(a, matched, lOrph, rOrph);
+        QCOMPARE(matched, 1);
+        QCOMPARE(lOrph, 1);
+        QCOMPARE(rOrph, 1);
+    }
+
     void alignModeArrayChildrenWithoutIdAndDriftGivesOrphans()
     {
         // Same shape as above but the objects have drifted content →

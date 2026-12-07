@@ -960,6 +960,83 @@ void alignObjectPair(DiffNode &lc, DiffNode &rc, const QString &matchKey);
 // against the LCS-picked peer (not whatever positional peer the outer
 // walker might have chosen). Overwrites lc.color / rc.color from the
 // aggregate of matched-child colors.
+// The match-key field's value of an Object child, empty when it has none
+// of the (comma-separated) keys.
+QString matchKeyValue(const DiffNode &node, const QStringList &keys)
+{
+    if (node.type != QJsonValue::Object)
+        return QString();
+    for (const QString &key : keys)
+        for (const auto &c : node.children)
+            if (c.key == key)
+                return QString::number(c.weight);
+    return QString();
+}
+
+// After matching by content, one item left over on each side, both
+// containers of the same type, is the same item changed rather than one
+// item gone and another come: pair them so they compare field by field.
+// Without this every message like [ {...timestamps...} ] became
+// NotPresent on both sides, the whole tree grey. With two or more
+// leftovers nothing is guessed (drifted items stay orphans, as before);
+// items the match key tells apart stay unpaired; scalars stay unpaired.
+QList<QPair<int, int>> pairChangedLeftovers(const QList<QPair<int, int>> &align,
+                                            const QList<DiffNode> &left,
+                                            const QList<DiffNode> &right,
+                                            const QString &matchKey)
+{
+    QStringList keys;
+    for (const QString &k : matchKey.split(QLatin1Char(','), Qt::SkipEmptyParts))
+        if (!k.trimmed().isEmpty())
+            keys.append(k.trimmed());
+
+    QList<QPair<int, int>> matched;
+    QList<int> leftOrphans;
+    QList<int> rightOrphans;
+    for (const auto &p : align)
+    {
+        if (p.first != -1 && p.second != -1)
+            matched.append(p);
+        else if (p.first != -1)
+            leftOrphans.append(p.first);
+        else if (p.second != -1)
+            rightOrphans.append(p.second);
+    }
+    if (leftOrphans.size() != 1 || rightOrphans.size() != 1)
+        return align;
+
+    QList<int> stillLeft;
+    for (int l : std::as_const(leftOrphans))
+    {
+        const DiffNode &ln = left.at(l);
+        const bool container = ln.type == QJsonValue::Object || ln.type == QJsonValue::Array;
+        int found = -1;
+        for (int k = 0; container && k < rightOrphans.size() && found < 0; ++k)
+        {
+            const DiffNode &rn = right.at(rightOrphans.at(k));
+            if (rn.type != ln.type)
+                continue;
+            if (!keys.isEmpty() && matchKeyValue(ln, keys) != matchKeyValue(rn, keys))
+                continue;
+            found = k;
+        }
+        if (found < 0)
+        {
+            stillLeft.append(l);
+            continue;
+        }
+        matched.append(qMakePair(l, rightOrphans.takeAt(found)));
+    }
+    std::sort(matched.begin(), matched.end());
+
+    QList<QPair<int, int>> out = matched;
+    for (int l : std::as_const(stillLeft))
+        out.append(qMakePair(l, -1));
+    for (int r : std::as_const(rightOrphans))
+        out.append(qMakePair(-1, r));
+    return out;
+}
+
 void alignArrayPair(DiffNode &lc, DiffNode &rc, const QString &matchKey)
 {
     Q_ASSERT(lc.type == QJsonValue::Array && rc.type == QJsonValue::Array);
@@ -983,6 +1060,7 @@ void alignArrayPair(DiffNode &lc, DiffNode &rc, const QString &matchKey)
                                                     rc.children,
                                                     matchKey);
     }
+    align = pairChangedLeftovers(align, lc.children, rc.children, matchKey);
     lc.arrayAlignment = align;
     QList<QPair<int, int>> peerAlign;
     peerAlign.reserve(align.size());
