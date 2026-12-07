@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QSet>
+#include <QVector>
 
 namespace
 {
@@ -338,7 +339,7 @@ private:
                    const QString &path, const Flags &f, const Flags &child)
     {
         const QString &key = f.matchBy;
-        QList<bool> usedB(int(b.size()), false);
+        QVector<bool> usedB(int(b.size()), false);
         const auto keyOf = [&key](const QJsonValue &v, QJsonValue *out) {
             const QJsonObject o = v.toObject();
             if (!v.isObject() || !o.contains(key))
