@@ -27,6 +27,7 @@ SOURCES += main.cpp\
     httprequestconfigdialog.cpp \
     icons.cpp \
     jsondiffengine.cpp \
+    jsonrulecompare.cpp \
     jsonitemdelegate.cpp \
     jsonsyntaxhighlighter.cpp \
     mainwindow.cpp \
@@ -47,6 +48,7 @@ HEADERS  += mainwindow.h \
     httprequestconfigdialog.h \
     icons.h \
     jsondiffengine.h \
+    jsonrulecompare.h \
     jsonitemdelegate.h \
     jsonsyntaxhighlighter.h \
     preferences/preferences.h \
@@ -109,6 +111,7 @@ tests {
         QT_QPA_PLATFORM=offscreen ./httprequest/tst_httprequest && \
         QT_QPA_PLATFORM=offscreen ./mainwindow/tst_mainwindow && \
         QT_QPA_PLATFORM=offscreen ./cli/tst_cli && \
+        ./rulecompare/tst_rulecompare && \
         ./releasecheck/tst_releasecheck
 
     QMAKE_EXTRA_TARGETS += check

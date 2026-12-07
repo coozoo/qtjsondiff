@@ -1,0 +1,23 @@
+{
+	"rules":
+	{
+		"default":
+		{
+			"[x](Object).data(Object).cometdCreateTimestamp(Double)":
+			{
+				"description":"set by CometD for every push",
+				"ignoreValue":true
+			},
+			"[x](Object).data(Object).hazelcastCreateTimestamp(Double)":
+			{
+				"description":"set by Hazelcast for every push",
+				"ignoreValue":true
+			},
+			"[x](Object).data(Object).hazelcastReceiveTimestamp(Double)":
+			{
+				"description":"set by Hazelcast for every push",
+				"ignoreValue":true
+			}
+		}
+	}
+}

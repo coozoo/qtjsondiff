@@ -12,4 +12,5 @@ SUBDIRS = \
     httprequest \
     releasecheck \
     mainwindow \
-    cli
+    cli \
+    rulecompare
