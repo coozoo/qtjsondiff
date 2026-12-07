@@ -180,6 +180,14 @@ private slots:
                  QStringList{"Ignored (ignoreValue): Values are different: ts; json1: 1; json2: 2 [set per push]"});
     }
 
+    void numbersAreShownInFull()
+    {
+        QCOMPARE(run(R"({"ts":1733580000001,"p":2.75,"n":-3})", R"({"ts":1733580009991,"p":2.8,"n":-4})").diffs,
+                 (QStringList{"Values are different: n; json1: -3; json2: -4",
+                              "Values are different: p; json1: 2.75; json2: 2.8",
+                              "Values are different: ts; json1: 1733580000001; json2: 1733580009991"}));
+    }
+
     void wrongJson()
     {
         const Result r = run("{", "{}");

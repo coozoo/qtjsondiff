@@ -39,8 +39,10 @@ QString readFile(const QString &path, QString *error)
 QStringList jsonFilesIn(const QString &dir)
 {
     QStringList files;
-    const QDir root(dir);
-    QDirIterator it(dir, QStringList{QStringLiteral("*.json")}, QDir::Files, QDirIterator::Subdirectories);
+    // absolute on both sides: relativeFilePath() of a relative path gives it back unchanged
+    const QString absolute = QFileInfo(dir).absoluteFilePath();
+    const QDir root(absolute);
+    QDirIterator it(absolute, QStringList{QStringLiteral("*.json")}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext())
         files << root.relativeFilePath(it.next());
     return files;
