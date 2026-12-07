@@ -36,6 +36,7 @@ SOURCES += main.cpp\
     preferences/preferences.cpp \
     preferences/preferencesdialog.cpp \
     qjsondiff.cpp \
+    qjsoncomparelist.cpp \
     qjsonitem.cpp \
     qjsonmodel.cpp \
     qjsoncontainer.cpp \
@@ -60,6 +61,7 @@ HEADERS  += mainwindow.h \
     preferences/shortcutdelegate.h \
     qjsoncontainer.h \
     qjsondiff.h \
+    qjsoncomparelist.h \
     qjsonitem.h \
     qjsonmodel.h \
     update/download.h \
@@ -117,6 +119,7 @@ tests {
         QT_QPA_PLATFORM=offscreen ./cli/tst_cli && \
         ./rulecompare/tst_rulecompare && \
         ./rulecli/tst_rulecli && \
+        QT_QPA_PLATFORM=offscreen ./comparelist/tst_comparelist && \
         ./releasecheck/tst_releasecheck
 
     QMAKE_EXTRA_TARGETS += check

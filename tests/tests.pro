@@ -14,4 +14,5 @@ SUBDIRS = \
     mainwindow \
     cli \
     rulecompare \
-    rulecli
+    rulecli \
+    comparelist

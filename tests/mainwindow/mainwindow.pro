@@ -27,6 +27,9 @@ SOURCES += \
     ../../preferences/preferences.cpp \
     ../../preferences/preferencesdialog.cpp \
     ../../qjsondiff.cpp \
+    ../../qjsoncomparelist.cpp \
+    ../../jsonrulecompare.cpp \
+    ../../rulecomparecli.cpp \
     ../../qjsonitem.cpp \
     ../../qjsonmodel.cpp \
     ../../qjsoncontainer.cpp \
@@ -50,6 +53,9 @@ HEADERS += \
     ../../preferences/shortcutdelegate.h \
     ../../qjsoncontainer.h \
     ../../qjsondiff.h \
+    ../../qjsoncomparelist.h \
+    ../../jsonrulecompare.h \
+    ../../rulecomparecli.h \
     ../../qjsonitem.h \
     ../../qjsonmodel.h \
     ../../update/download.h \
