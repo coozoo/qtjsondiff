@@ -4,6 +4,7 @@
 #include "commandlineparser.h"
 #include "preferences/preferences.h"
 #include "update/updater.h"
+#include "rulecomparecli.h"
 #include <QApplication>
 #include <QStyleFactory>
 #include <QTranslator>
@@ -12,6 +13,11 @@
 #include <QSettings>
 #include <QTimer>
 #include <QtDebug>
+#include <QTextStream>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <cstdio>
+#endif
 
 const QString APP_VERSION = "0.98";
 
@@ -49,9 +55,40 @@ void qtJsonDiffLogger(QtMsgType type, const QMessageLogContext &context, const Q
             timestamp.constData(), level, localMsg.constData(), file, context.line, function);
 }
 
+#ifdef Q_OS_WIN
+// The exe is a GUI program, it has no console of its own. Started from
+// one, print there; output redirected to a file or pipe is left alone.
+static void useParentConsole()
+{
+    const bool outRedirected = GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) != FILE_TYPE_UNKNOWN;
+    const bool errRedirected = GetFileType(GetStdHandle(STD_ERROR_HANDLE)) != FILE_TYPE_UNKNOWN;
+    if ((outRedirected && errRedirected) || !AttachConsole(ATTACH_PARENT_PROCESS))
+        return;
+    if (!outRedirected)
+        freopen("CONOUT$", "w", stdout);
+    if (!errRedirected)
+        freopen("CONOUT$", "w", stderr);
+}
+#endif
+
 int main(int argc, char *argv[])
 {
     qInstallMessageHandler(qtJsonDiffLogger);
+
+    // Console compare: no window, no display needed
+    if (RuleCompareCli::wanted(argc, argv))
+        {
+#ifdef Q_OS_WIN
+            useParentConsole();
+#endif
+            QCoreApplication core(argc, argv);
+            QCoreApplication::setApplicationName("qtjsondiff");
+            QCoreApplication::setApplicationVersion(APP_VERSION);
+            QLoggingCategory::setFilterRules("*.debug=false");
+            QTextStream out(stdout);
+            QTextStream err(stderr);
+            return RuleCompareCli::run(core.arguments(), out, err);
+        }
 
     QApplication a(argc, argv);
 
