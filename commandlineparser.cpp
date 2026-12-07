@@ -24,7 +24,8 @@ CliAppMode CommandLineParser::parse(const QStringList &arguments)
             styles_Str.append(*it +"\n");
     }
     QCommandLineParser parser;
-    parser.setApplicationDescription(tr("JSON files display and diff tool."));
+    parser.setApplicationDescription(tr("JSON files display and diff tool.\n"
+                                         "Console compare with rules: --compare --help"));
     QCommandLineOption helpOption = parser.addHelpOption();
     QCommandLineOption versionOption = parser.addVersionOption();
     //it will not overwrite default qt argument. I will just list them

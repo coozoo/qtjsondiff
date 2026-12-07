@@ -13,4 +13,5 @@ SUBDIRS = \
     releasecheck \
     mainwindow \
     cli \
-    rulecompare
+    rulecompare \
+    rulecli
