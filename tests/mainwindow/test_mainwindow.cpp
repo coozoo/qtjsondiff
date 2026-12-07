@@ -3,7 +3,10 @@
 #include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include "mainwindow.h"
 #include "qjsoncomparelist.h"
@@ -297,6 +300,33 @@ private slots:
             QVERIFY(w.tabs()->closeTab(2));
             w.close();
         }
+    }
+
+    void unsavedRulesAskBeforeClosing()
+    {
+        MainWindow w;
+        w.show();
+        const int index = w.tabs()->addTab(AppTabs::Kind::List);
+        QJsonCompareList *list = w.tabs()->listAt(index);
+        QCOMPARE(list->newRulesVersion(), 2); // the app makes version 2 rules
+        list->addItem("x", QString(), R"({"a":1})", R"({"a":2})");
+        QVERIFY(list->addRule("a", "ignoreValue"));
+
+        const auto answer = [](QMessageBox::StandardButton button) {
+            QTimer::singleShot(0, [button]() {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(box);
+                box->button(button)->click();
+            });
+        };
+        answer(QMessageBox::Cancel);
+        QVERIFY(!w.close());
+        QVERIFY(w.isVisible());
+
+        answer(QMessageBox::Discard);
+        QVERIFY(w.close());
+        QSettings s;
+        s.remove("Tabs/extra");
     }
 
     // Runs last: closing writes the settings back.

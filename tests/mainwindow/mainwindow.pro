@@ -29,6 +29,7 @@ SOURCES += \
     ../../qjsondiff.cpp \
     ../../qjsoncomparelist.cpp \
     ../../jsonrulecompare.cpp \
+    ../../jsonrulecompare_v2.cpp \
     ../../rulecomparecli.cpp \
     ../../qjsonitem.cpp \
     ../../qjsonmodel.cpp \

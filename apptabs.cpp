@@ -1,6 +1,7 @@
 #include "apptabs.h"
 #include "httprequestconfig.h"
 #include "preferences/preferences.h"
+#include "jsonrulecompare.h"
 #include "qjsoncomparelist.h"
 #include "qjsoncontainer.h"
 #include "qjsondiff.h"
@@ -129,6 +130,7 @@ int AppTabs::addTab(Kind kind, const QString &title)
     else if (kind == Kind::List)
     {
         auto *list = new QJsonCompareList(tabPage);
+        list->setNewRulesVersion(JsonRuleCompare::newestRulesVersion());
         list->loadDefaultRules(QCoreApplication::applicationName());
         tabPage->setProperty(kWidget, QVariant::fromValue<QObject *>(list));
     }

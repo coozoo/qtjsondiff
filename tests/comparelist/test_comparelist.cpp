@@ -1,5 +1,6 @@
 #include <QtTest>
 #include <QSignalSpy>
+#include <QListView>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QToolButton>
@@ -8,6 +9,7 @@
 #include "qjsoncontainer.h"
 #include "qjsondiff.h"
 #include "qjsonmodel.h"
+#include "jsonrulecompare.h"
 
 class TestCompareList : public QObject
 {
@@ -212,6 +214,101 @@ private slots:
         QVERIFY(text.contains("logged"));
         QVERIFY(!text.contains("not logged"));
         QVERIFY(text.contains("$ErrorKey$ No such key in json1 response: a(Double)"));
+    }
+
+    void ruleFromADifferenceVersion1()
+    {
+        QWidget page;
+        auto *list = new QJsonCompareList(&page);
+        list->addItem("push", QString(), R"([{"data":{"ts":1,"v":1}}])", R"([{"data":{"ts":2,"v":1}}])");
+        QCOMPARE(list->rulesVersion(), 1);
+        const QStringList paths = list->differencePaths(0);
+        QCOMPARE(paths.size(), 2); // two passes in version 1
+        QCOMPARE(paths.first(), QStringLiteral("[0](Object).data(Object).ts(Double)"));
+
+        QVERIFY(!list->addRule(paths.first(), "noSuchFlag"));
+        QVERIFY(!list->addRule(QString(), "ignoreValue"));
+        QVERIFY(!list->isRulesModified());
+
+        QSignalSpy changed(list, &QJsonCompareList::rulesChanged);
+        QVERIFY(list->addRule(JsonRuleCompare::anyIndexPath(paths.first()), "ignoreValue"));
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(list->isRulesModified());
+        QVERIFY(!list->isDifferent(0));
+        QCOMPARE(list->rules().value("default").toObject().value("[x](Object).data(Object).ts(Double)")
+                     .toObject().value("ignoreValue").toBool(), true);
+
+        // saved as qtgwclient reads it: no "version" for version 1
+        const QString path = mDir.filePath("made-v1.json");
+        QVERIFY(list->saveRules(path).isEmpty());
+        QVERIFY(!list->isRulesModified());
+        QCOMPARE(list->rulesPath(), path);
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        QVERIFY(!root.contains("version"));
+        QCOMPARE(root.value("rules").toObject(), list->rules());
+
+        QWidget page2;
+        auto *again = new QJsonCompareList(&page2);
+        QVERIFY(again->loadRulesFile(path).isEmpty());
+        again->addItem("push", QString(), R"([{"data":{"ts":1,"v":1}}])", R"([{"data":{"ts":2,"v":1}}])");
+        QVERIFY(!again->isDifferent(0));
+    }
+
+    void ruleFromADifferenceVersion2()
+    {
+        QWidget page;
+        auto *list = new QJsonCompareList(&page);
+        list->addItem("push", QString(), R"({"l":[{"ts":1},{"ts":2}]})", R"({"l":[{"ts":5},{"ts":6}]})");
+        list->setNewRulesVersion(2);
+        QCOMPARE(list->rulesVersion(), 2);
+        QCOMPARE(list->differences(0), (QStringList{"Values are different: l[0].ts; json1: 1; json2: 5",
+                                                    "Values are different: l[1].ts; json1: 2; json2: 6"}));
+        QVERIFY(list->addRule("l[x].ts", "ignoreValue", "event"));
+        QCOMPARE(list->rulesVersion(), 2);
+        // the rows use the automatic set, and "event" is not it
+        QVERIFY(list->isDifferent(0));
+        list->setRuleSet("event");
+        QVERIFY(!list->isDifferent(0));
+        QCOMPARE(list->ignored(0).size(), 2);
+        QVERIFY(list->rules().contains("event"));
+
+        // the list of differences shows what was hidden, greyed
+        select(*list, 0);
+        QListView *view = nullptr;
+        for (QListView *v : page.findChildren<QListView *>())
+            if (!qobject_cast<QTableView *>(v) && v->model() && v->model()->rowCount() == 2)
+                view = v;
+        QVERIFY(view);
+        QVERIFY(view->model()->index(0, 0).data().toString().startsWith("Ignored (ignoreValue)"));
+
+        const QString path = mDir.filePath("made-v2.json");
+        QVERIFY(list->saveRules(path).isEmpty());
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(f.readAll()).object().value("version").toInt(), 2);
+
+        // loading a version 1 file switches the format, reset goes back to the new rules one
+        list->loadRulesFile(write("old.json", R"({"rules":{"default":{}}})"));
+        QCOMPARE(list->rulesVersion(), 1);
+        QVERIFY(list->differences(0).first().startsWith("#ErrorKey#"));
+        list->resetRules();
+        QCOMPARE(list->rulesVersion(), 2);
+    }
+
+    void loadingClearsModified()
+    {
+        QWidget page;
+        auto *list = new QJsonCompareList(&page);
+        list->addItem("x", QString(), R"({"a":1})", R"({"a":2})");
+        QVERIFY(list->addRule("a(Double)", "ignoreValue"));
+        QVERIFY(list->isRulesModified());
+        QToolButton *button = page.findChild<QToolButton *>("rules_toolButton");
+        QCOMPARE(button->text(), QStringLiteral("Rules: unsaved* (auto)"));
+        list->resetRules();
+        QVERIFY(!list->isRulesModified());
+        QCOMPARE(button->text(), QStringLiteral("No rules"));
     }
 
     void rulesBarToggles()

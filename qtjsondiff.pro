@@ -29,6 +29,7 @@ SOURCES += main.cpp\
     icons.cpp \
     jsondiffengine.cpp \
     jsonrulecompare.cpp \
+    jsonrulecompare_v2.cpp \
     rulecomparecli.cpp \
     jsonitemdelegate.cpp \
     jsonsyntaxhighlighter.cpp \
@@ -118,6 +119,7 @@ tests {
         QT_QPA_PLATFORM=offscreen ./mainwindow/tst_mainwindow && \
         QT_QPA_PLATFORM=offscreen ./cli/tst_cli && \
         ./rulecompare/tst_rulecompare && \
+        ./rulesv2/tst_rulesv2 && \
         ./rulecli/tst_rulecli && \
         QT_QPA_PLATFORM=offscreen ./comparelist/tst_comparelist && \
         ./releasecheck/tst_releasecheck

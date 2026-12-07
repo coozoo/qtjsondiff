@@ -146,8 +146,10 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
         QStringLiteral("Only look for left's keys in right (keys missing in left are not reported)."));
     const QCommandLineOption quietOption(QStringList{"q", "quiet"},
         QStringLiteral("Print nothing, tell the result by exit code only."));
+    const QCommandLineOption ignoredOption(QStringLiteral("show-ignored"),
+        QStringLiteral("Also list what the rules hid (rules version 2)."));
     parser.addOptions({helpOption, compareOption, rulesOption, ruleSetOption, pairsOption,
-                       formatOption, oneWayOption, quietOption});
+                       formatOption, oneWayOption, quietOption, ignoredOption});
     parser.addPositionalArgument(QStringLiteral("left"), QStringLiteral("File or folder."), QStringLiteral("LEFT"));
     parser.addPositionalArgument(QStringLiteral("right"), QStringLiteral("File or folder."), QStringLiteral("RIGHT"));
 
@@ -169,10 +171,11 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
     }
 
     QJsonObject rules;
+    int rulesVersion = 1;
     if (parser.isSet(rulesOption))
     {
         QString error;
-        rules = JsonRuleCompare::loadRulesFile(parser.value(rulesOption), &error);
+        rules = JsonRuleCompare::loadRulesFile(parser.value(rulesOption), &error, &rulesVersion);
         if (!error.isEmpty())
         {
             err << error << "\n";
@@ -235,6 +238,7 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
         QString ruleSet;
         QString problem;
         QStringList differences;
+        QStringList ignored;
         if (pair.left.isEmpty() || pair.right.isEmpty())
         {
             status = pair.left.isEmpty() ? QStringLiteral("onlyRight") : QStringLiteral("onlyLeft");
@@ -257,6 +261,7 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
             {
                 JsonRuleCompare compare;
                 compare.setjsonCompareRulesObj(rules);
+                compare.setrulesVersion(rulesVersion);
                 compare.setenableSwapCompare(!parser.isSet(oneWayOption));
                 compare.setjsontemplate1(leftJson);
                 compare.setjsontemplate2(rightJson);
@@ -264,6 +269,7 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
                 compare.setfilterRule(ruleSet);
                 compare.start();
                 differences = compare.getdifflist();
+                ignored = compare.getignoredlist();
                 if (compare.getresult())
                 {
                     status = QStringLiteral("different");
@@ -286,6 +292,8 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
             if (!problem.isEmpty())
                 entry.insert(QStringLiteral("error"), problem);
             entry.insert(QStringLiteral("differences"), QJsonArray::fromStringList(differences));
+            if (parser.isSet(ignoredOption))
+                entry.insert(QStringLiteral("ignored"), QJsonArray::fromStringList(ignored));
             jsonPairs.append(entry);
             continue;
         }
@@ -304,6 +312,9 @@ int RuleCompareCli::run(const QStringList &arguments, QTextStream &out, QTextStr
             for (const QString &line : std::as_const(differences))
                 out << "    " << line << "\n";
         }
+        if (parser.isSet(ignoredOption))
+            for (const QString &line : std::as_const(ignored))
+                out << "    " << line << "\n";
     }
 
     if (!quiet)

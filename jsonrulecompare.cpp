@@ -22,9 +22,55 @@ void JsonRuleCompare::start()
     result = false;
     if (jsontemplate1.isNull() || jsontemplate2.isNull())
         return;
+    if (rulesVersion >= 2)
+    {
+        startV2();
+        return;
+    }
     compareit(jsontemplate1, jsontemplate2, filterRule, false, difflist, result);
     if (enableSwapCompare)
         compareit(jsontemplate2, jsontemplate1, filterRule, true, difflist, result);
+    diffpaths.clear();
+    for (const QString &line : std::as_const(difflist))
+        diffpaths << pathOfDifference(line);
+}
+
+QString JsonRuleCompare::pathOfDifference(const QString &line)
+{
+    // "<mark> <what>: <path>[; json1: ...]"
+    if (!line.startsWith(QLatin1String("#ErrorKey# ")) && !line.startsWith(QLatin1String("$ErrorKey$ ")))
+        return QString();
+    const int colon = line.indexOf(QLatin1String(": "));
+    if (colon < 0)
+        return QString();
+    QString path = line.mid(colon + 2);
+    const int detail = path.indexOf(QLatin1String("; json"));
+    if (detail >= 0)
+        path.truncate(detail);
+    if (line.contains(QLatin1String(" Undefined something goes wrong. ")))
+        path = line.section(QLatin1String("goes wrong. "), 1);
+    return path == QLatin1String("(root)") ? QString() : path;
+}
+
+QString JsonRuleCompare::anyIndexPath(const QString &path)
+{
+    static const QRegularExpression index(QStringLiteral("\\[[0-9]+\\]"));
+    QString any = path;
+    any.replace(index, QStringLiteral("[x]"));
+    return any;
+}
+
+QString JsonRuleCompare::escapeKey(const QString &key)
+{
+    QString escaped;
+    escaped.reserve(key.size());
+    for (const QChar c : key)
+    {
+        if (c == QLatin1Char('.') || c == QLatin1Char('[') || c == QLatin1Char('*') || c == QLatin1Char('\\'))
+            escaped += QLatin1Char('\\');
+        escaped += c;
+    }
+    return escaped;
 }
 
 QString JsonRuleCompare::typeName(int mType)
@@ -67,10 +113,11 @@ QStringList JsonRuleCompare::defaultRuleLocations(const QString &configFolder)
     return candidates;
 }
 
-QJsonObject JsonRuleCompare::loadRulesFile(const QString &path, QString *error)
+QJsonObject JsonRuleCompare::loadRulesFile(const QString &path, QString *error, int *version)
 {
     QString problem;
     QJsonObject rules;
+    int fileVersion = 1;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         problem = QStringLiteral("%1: %2").arg(path, file.errorString());
@@ -84,21 +131,30 @@ QJsonObject JsonRuleCompare::loadRulesFile(const QString &path, QString *error)
         else if (!value.isObject())
             problem = QStringLiteral("%1: no \"rules\" object").arg(path);
         else
-            rules = value.toObject();
+        {
+            fileVersion = doc.object().value(QStringLiteral("version")).toInt(1);
+            if (fileVersion > newestRulesVersion())
+                problem = QStringLiteral("%1: rules version %2 is newer than this program reads (%3)")
+                              .arg(path).arg(fileVersion).arg(newestRulesVersion());
+            else
+                rules = value.toObject();
+        }
     }
     if (error)
         *error = problem;
+    if (version)
+        *version = problem.isEmpty() ? fileVersion : 1;
     return rules;
 }
 
-QJsonObject JsonRuleCompare::loadRules(const QStringList &candidates, QString *usedPath, QString *error)
+QJsonObject JsonRuleCompare::loadRules(const QStringList &candidates, QString *usedPath, QString *error, int *version)
 {
     QStringList problems;
     for (const QString &path : candidates) {
         if (!QFile::exists(path))
             continue;
         QString problem;
-        const QJsonObject rules = loadRulesFile(path, &problem);
+        const QJsonObject rules = loadRulesFile(path, &problem, version);
         if (!problem.isEmpty()) {
             problems << problem;
             continue;
@@ -111,6 +167,8 @@ QJsonObject JsonRuleCompare::loadRules(const QStringList &candidates, QString *u
     }
     if (usedPath)
         usedPath->clear();
+    if (version)
+        *version = 1;
     if (error)
         *error = problems.isEmpty() ? QStringLiteral("no comparerules.json found")
                                     : problems.join(QStringLiteral("; "));
