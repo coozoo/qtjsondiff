@@ -107,6 +107,8 @@ tests {
         QT_QPA_PLATFORM=offscreen ./engine/tst_engine && \
         QT_QPA_PLATFORM=offscreen ./search/tst_search && \
         QT_QPA_PLATFORM=offscreen ./httprequest/tst_httprequest && \
+        QT_QPA_PLATFORM=offscreen ./mainwindow/tst_mainwindow && \
+        QT_QPA_PLATFORM=offscreen ./cli/tst_cli && \
         ./releasecheck/tst_releasecheck
 
     QMAKE_EXTRA_TARGETS += check

@@ -12,6 +12,11 @@ CommandLineParser::CommandLineParser(QObject *parent): QObject(parent)
 
 CliAppMode CommandLineParser::parse()
 {
+    return parse(qApp->arguments());
+}
+
+CliAppMode CommandLineParser::parse(const QStringList &arguments)
+{
     QStringList styles_list=QStyleFactory::keys();
     QString styles_Str="";
     for (QStringList::iterator it = styles_list.begin();it != styles_list.end(); ++it)
@@ -88,7 +93,7 @@ CliAppMode CommandLineParser::parse()
                                     "two files for the diff. No file opens plain gui."),
                                  "[file, [file]]");
 
-    if (!parser.parse(qApp->arguments())) {
+    if (!parser.parse(arguments)) {
         qCritical() << parser.errorText();
         parser.showHelp(1);
     }

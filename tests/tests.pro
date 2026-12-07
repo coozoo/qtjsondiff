@@ -10,4 +10,6 @@ SUBDIRS = \
     engine \
     search \
     httprequest \
-    releasecheck
+    releasecheck \
+    mainwindow \
+    cli
