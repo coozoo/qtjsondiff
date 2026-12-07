@@ -4,6 +4,7 @@
 #define QJSONDIFF_H
 
 #include <QObject>
+#include <QVector>
 #include <QWidget>
 #include <QHBoxLayout>
 #include <QMargins>
@@ -151,10 +152,10 @@ private slots:
     // updates without requiring a full re-compare.
     void onLeftModelDataChanged(const QModelIndex &topLeft,
                                 const QModelIndex &bottomRight,
-                                const QList<int> &roles);
+                                const QVector<int> &roles);
     void onRightModelDataChanged(const QModelIndex &topLeft,
                                  const QModelIndex &bottomRight,
-                                 const QList<int> &roles);
+                                 const QVector<int> &roles);
 
     // Structural-insert feedback for item DnD (and any other
     // appendChildFromJson / insertChildFromJson caller while the diff
