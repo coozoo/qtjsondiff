@@ -14,6 +14,7 @@ INCLUDEPATH += ../..
 
 SOURCES += \
     test_mainwindow.cpp \
+    ../../apptabs.cpp \
     ../../commandlineparser.cpp \
     ../../httprequestconfig.cpp \
     ../../httprequestconfigwidget.cpp \
@@ -35,6 +36,7 @@ SOURCES += \
 
 HEADERS += \
     ../../mainwindow.h \
+    ../../apptabs.h \
     ../../commandlineparser.h \
     ../../httprequestconfig.h \
     ../../httprequestconfigwidget.h \

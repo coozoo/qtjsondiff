@@ -13,6 +13,7 @@
 #include "qjsoncontainer.h"
 #include "qjsondiff.h"
 #include "update/releasecheck.h"
+#include "apptabs.h"
 
 class QLabel;
 
@@ -47,6 +48,9 @@ public:
     // previous session's diff URLs into the diff tab.
     void loadLastPathsIfEnabled();
 
+    // All tabs: the two pinned ones above and the ones the user adds.
+    AppTabs *tabs() const { return m_tabs; }
+
 public slots:
     void containerFileLoaded(const QString &path);
     void differLeftFileLoaded(const QString &path);
@@ -71,6 +75,7 @@ private:
     // The status bar is there only to tell about a newer release.
     void setUpdateShown(bool shown);
 
+    AppTabs *m_tabs = nullptr;
     ReleaseCheck *m_releaseCheck = nullptr;
     bool m_updateAsked = false;             // the check under way was asked for: its answer is told
     QLabel *m_updateLabel = nullptr;

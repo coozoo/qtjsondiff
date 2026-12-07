@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QJsonDocument>
 #include <QSettings>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 
@@ -126,6 +127,124 @@ private slots:
         QCOMPARE(tabs(w)->currentWidget()->objectName(), QStringLiteral("compare_tab"));
         QCOMPARE(doc(w.differ->left_cont), QJsonDocument::fromJson(R"({"side":"left"})"));
         QCOMPARE(doc(w.differ->right_cont), QJsonDocument::fromJson(R"({"side":"right"})"));
+    }
+
+    void pinnedTabsStay()
+    {
+        MainWindow w;
+        AppTabs *t = w.tabs();
+        QCOMPARE(t->pinnedCount(), 2);
+        QVERIFY(t->isPinned(0));
+        QVERIFY(t->isPinned(1));
+        QVERIFY(!t->closeTab(0));
+        QVERIFY(!t->closeTab(1));
+        QVERIFY(!t->renameTab(0, "x"));
+        QCOMPARE(tabs(w)->count(), 2);
+        QCOMPARE(t->treeAt(0), w.messageJsonCont);
+        QCOMPARE(t->diffAt(1), w.differ);
+        for (int i = 0; i < 2; ++i)
+        {
+            QVERIFY(!tabs(w)->tabBar()->tabButton(i, QTabBar::LeftSide));
+            QVERIFY(!tabs(w)->tabBar()->tabButton(i, QTabBar::RightSide));
+        }
+    }
+
+    void addedTabsCanBeRenamedAndClosed()
+    {
+        MainWindow w;
+        AppTabs *t = w.tabs();
+        const int tree = t->addTab(AppTabs::Kind::Tree);
+        const int diff = t->addTab(AppTabs::Kind::Diff, "Mine");
+        QCOMPARE(tree, 2);
+        QCOMPARE(diff, 3);
+        QVERIFY(t->treeAt(tree));
+        QVERIFY(!t->diffAt(tree));
+        QVERIFY(t->diffAt(diff));
+        QCOMPARE(tabs(w)->tabText(tree), QStringLiteral("Tree 2"));
+        QCOMPARE(tabs(w)->tabText(diff), QStringLiteral("Mine"));
+        QCOMPARE(t->trees().size(), 2);
+        QCOMPARE(t->diffs().size(), 2);
+        QVERIFY(t->renameTab(tree, "  Renamed "));
+        QCOMPARE(tabs(w)->tabText(tree), QStringLiteral("Renamed"));
+        QVERIFY(!t->renameTab(tree, "   "));
+        QVERIFY(t->closeTab(tree));
+        QCOMPARE(tabs(w)->count(), 3);
+        QCOMPARE(tabs(w)->tabText(2), QStringLiteral("Mine"));
+        QVERIFY(!t->closeTab(7));
+    }
+
+    void editModeReachesAddedTabs()
+    {
+        MainWindow w;
+        const int diff = w.tabs()->addTab(AppTabs::Kind::Diff);
+        QVERIFY(!w.tabs()->diffAt(diff)->isDiffEditable());
+        PREF_INST->editableDiffView = true;
+        emit PREF_INST->editModeChanged();
+        QVERIFY(w.tabs()->diffAt(diff)->isDiffEditable());
+        QVERIFY(w.differ->isDiffEditable());
+        PREF_INST->editableDiffView = false;
+        emit PREF_INST->editModeChanged();
+        QVERIFY(!w.tabs()->diffAt(diff)->isDiffEditable());
+    }
+
+    void addedTabsComeBackAfterRestart()
+    {
+        {
+            MainWindow w;
+            w.show();
+            AppTabs *t = w.tabs();
+            const int tree = t->addTab(AppTabs::Kind::Tree, "My tree");
+            t->treeAt(tree)->loadJsonFile(mRight);
+            const int diff = t->addTab(AppTabs::Kind::Diff, "My diff");
+            t->diffAt(diff)->loadLeftJsonFile(mRight);
+            t->diffAt(diff)->loadRightJsonFile(mTree);
+            tabs(w)->setCurrentIndex(diff);
+            w.close();
+        }
+        {
+            MainWindow w;
+            QCOMPARE(tabs(w)->count(), 4);
+            QCOMPARE(tabs(w)->tabText(2), QStringLiteral("My tree"));
+            QCOMPARE(tabs(w)->tabText(3), QStringLiteral("My diff"));
+            QCOMPARE(tabs(w)->currentIndex(), 3);
+            w.loadLastPathsIfEnabled();
+            QCOMPARE(doc(w.tabs()->treeAt(2)), QJsonDocument::fromJson(R"({"side":"right"})"));
+            QCOMPARE(doc(w.tabs()->diffAt(3)->left_cont), QJsonDocument::fromJson(R"({"side":"right"})"));
+            QCOMPARE(doc(w.tabs()->diffAt(3)->right_cont), QJsonDocument::fromJson(R"({"tree":1})"));
+            // the pinned tabs still restore from their own keys
+            QCOMPARE(doc(w.messageJsonCont), QJsonDocument::fromJson(R"({"tree":1})"));
+
+            // back to the two tabs for the tests after this one
+            w.show();
+            QVERIFY(w.tabs()->closeTab(3));
+            QVERIFY(w.tabs()->closeTab(2));
+            tabs(w)->setCurrentIndex(1);
+            w.close();
+        }
+        QSettings s;
+        QCOMPARE(s.beginReadArray("Tabs/extra"), 0);
+        s.endArray();
+    }
+
+    void tabKindsOfNewerVersionsAreSkipped()
+    {
+        {
+            QSettings s;
+            s.beginWriteArray("Tabs/extra");
+            s.setArrayIndex(0);
+            s.setValue("kind", "somethingNew");
+            s.setValue("title", "Future");
+            s.setArrayIndex(1);
+            s.setValue("kind", "tree");
+            s.setValue("title", "Known");
+            s.endArray();
+        }
+        MainWindow w;
+        QCOMPARE(tabs(w)->count(), 3);
+        QCOMPARE(tabs(w)->tabText(2), QStringLiteral("Known"));
+        QVERIFY(w.tabs()->closeTab(2));
+        QSettings s;
+        s.remove("Tabs/extra");
     }
 
     // Runs last: closing writes the settings back.
