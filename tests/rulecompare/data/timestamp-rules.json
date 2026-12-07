@@ -1,0 +1,23 @@
+{
+	"rules":
+	{
+		"default":
+		{
+			"[x](Object).data(Object).createdTimestamp(Double)":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true
+			},
+			"[x](Object).data(Object).storedTimestamp(Double)":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true
+			},
+			"[x](Object).data(Object).receivedTimestamp(Double)":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true
+			}
+		}
+	}
+}
