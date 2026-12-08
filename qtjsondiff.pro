@@ -21,18 +21,23 @@ CONFIG(release, debug|release):DEFINES += QT_NO_DEBUG_OUTPUT
 QMAKE_CXXFLAGS += -Wno-implicit-fallthrough
 
 SOURCES += main.cpp\
+    apptabs.cpp \
     commandlineparser.cpp \
     httprequestconfig.cpp \
     httprequestconfigwidget.cpp \
     httprequestconfigdialog.cpp \
     icons.cpp \
     jsondiffengine.cpp \
+    jsonrulecompare.cpp \
+    jsonrulecompare_v2.cpp \
+    rulecomparecli.cpp \
     jsonitemdelegate.cpp \
     jsonsyntaxhighlighter.cpp \
     mainwindow.cpp \
     preferences/preferences.cpp \
     preferences/preferencesdialog.cpp \
     qjsondiff.cpp \
+    qjsoncomparelist.cpp \
     qjsonitem.cpp \
     qjsonmodel.cpp \
     qjsoncontainer.cpp \
@@ -41,12 +46,15 @@ SOURCES += main.cpp\
     update/updater.cpp
 
 HEADERS  += mainwindow.h \
+    apptabs.h \
     commandlineparser.h \
     httprequestconfig.h \
     httprequestconfigwidget.h \
     httprequestconfigdialog.h \
     icons.h \
     jsondiffengine.h \
+    jsonrulecompare.h \
+    rulecomparecli.h \
     jsonitemdelegate.h \
     jsonsyntaxhighlighter.h \
     preferences/preferences.h \
@@ -54,6 +62,7 @@ HEADERS  += mainwindow.h \
     preferences/shortcutdelegate.h \
     qjsoncontainer.h \
     qjsondiff.h \
+    qjsoncomparelist.h \
     qjsonitem.h \
     qjsonmodel.h \
     update/download.h \
@@ -107,6 +116,12 @@ tests {
         QT_QPA_PLATFORM=offscreen ./engine/tst_engine && \
         QT_QPA_PLATFORM=offscreen ./search/tst_search && \
         QT_QPA_PLATFORM=offscreen ./httprequest/tst_httprequest && \
+        QT_QPA_PLATFORM=offscreen ./mainwindow/tst_mainwindow && \
+        QT_QPA_PLATFORM=offscreen ./cli/tst_cli && \
+        ./rulecompare/tst_rulecompare && \
+        ./rulesv2/tst_rulesv2 && \
+        ./rulecli/tst_rulecli && \
+        QT_QPA_PLATFORM=offscreen ./comparelist/tst_comparelist && \
         ./releasecheck/tst_releasecheck
 
     QMAKE_EXTRA_TARGETS += check

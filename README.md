@@ -14,6 +14,8 @@
    * [Windows build under Wine](#windows-build-under-wine)
 * [Integrate it to your application](#integrate-it-to-your-application)
 * [Command line](#command-line)
+* [Console compare with rules](#console-compare-with-rules)
+* [Compare rules](#compare-rules)
 * [Comparison modes](#comparison-modes)
 
 
@@ -37,6 +39,9 @@ Some features:
       * **Single-tree tab**: right-click → *Add child* / *Delete row*.
       * **Diff tab**: each side gets a toolbar arrow that resolves the selected difference — for paired rows it overwrites the other side's value with this side's; for rows that exist only here, it inserts a copy on the other side. A *Delete here* button removes the selected row (the peer on the other side becomes *NotPresent* until you delete or push it too). Colors update live as you edit — no need to press *Compare* again. Renaming a key detaches the pair (both sides become *NotPresent*); changing a value or type marks the pair *Huge*.
     - **Threaded Compare with Progress + Cancel**: the *Compare* button runs on a worker thread; a modal progress dialog shows progress per node and a *Cancel* button aborts the run safely. The trees stay blocked from input until the compare finishes so the snapshot stays consistent.
+    - **Tabs**: besides the tree tab and the diff tab, add as many tree, diff and compare list tabs as you need (*Tabs* menu or right click on the tab bar); rename them with a double click. They come back on the next start, their files with *Restore on start*.
+    - **Compare list with rules**: a log of compares, one row per pair (green equal, red different) with the list of differences and the pair side by side. Rules decide what doesn't count (timestamps, keys that may be missing, values that may be null...). The *Rules* button shows which rules apply and opens the rules bar to open, reload, reset, edit or save them. Right click a difference to make a rule for it. Add pairs from two files, two folders (files paired by name) or from a diff tab (*Tabs → Add current diff to compare list*).
+    - **Console compare**: `qtjsondiff --compare --rules rules.json left right` compares files or folders without a window and tells the result by exit code; see [Console compare with rules](#console-compare-with-rules).
     - **Search**: Full search functionality (forward, backward, case-sensitive) for both text and tree views.
     - **JSON Comparison**: Compare two JSON documents with highlighting for differences, synchronized scrolling, and synchronized item selection in tree view.
     - **Array Sorting**: Sort objects within arrays to simplify comparison when order is not important.
@@ -220,6 +225,8 @@ You need to include those files:
 
 If you need just json tree view you can ignore `qjsondiff.h` and `jsondiffengine.h`.
 
+For the compare list (rule based compares) also build `qjsoncomparelist.{h,cpp}`, `jsonrulecompare.{h,cpp}`, `jsonrulecompare_v2.cpp`, `rulecomparecli.{h,cpp}` (folder pairing) and `jsonsyntaxhighlighter.{h,cpp}`. Without the widget, `jsonrulecompare` alone (QtCore only) compares two JSON texts with rules.
+
 ### Files you must build/link
 
 `QJsonContainer` itself opens the request-config dialog when the user clicks the gear button, so **the whole HTTP-request trio compiles and links unconditionally** with the widget:
@@ -264,6 +271,27 @@ Create objects and define their properties:
     // set some text to right diff view
     QJsonDocument data11=QJsonDocument::fromJson("{\"empty\":\"empty\"}");
     differ->loadJsonRight(data11);
+```
+
+A compare list, fed by your code (for example one row per message pair):
+```cpp
+    #include "qjsoncomparelist.h"
+
+    QJsonCompareList *compareList = new QJsonCompareList(ui->comparelist_tab);
+    // comparerules.json from ~/.config/<folder>/, the program's folder or ":/"
+    compareList->loadDefaultRules("myapp");
+    // or: compareList->loadRulesFile(path); compareList->setRules(rulesObject, path, version);
+    // rules made in the list from scratch use version 2 (default 1)
+    //compareList->setNewRulesVersion(2);
+    // you have your own diff view: hide the built-in one and follow the selection
+    //compareList->setDiffViewVisible(false);
+    //connect(compareList, &QJsonCompareList::data_selectionChanged, this, [=]() {
+    //    differ->loadJsonLeft(compareList->getJson1());
+    //    differ->loadJsonRight(compareList->getJson2());
+    //});
+    //compareList->setMaxRows(5000);          // drop the oldest rows above this
+    //compareList->setLogEnabled(true);       // rows with differences to <AppData>/logs
+    bool different = compareList->addItem("push 1", QString(), json1, json2);  // "" = automatic rule set
 ```
 
 That's all pretty simple. Both edit-mode switches are off by default
@@ -413,6 +441,58 @@ Inside the outer `"…"` around a `--config*` value:
 - Multi-line cURL with `\`-continuations is fine.
 
 Copy-paste from browser devtools' *Copy as cURL* almost always Just Works — just wrap the whole cURL blob in the outer `"…"` and escape any bare `"` inside.
+
+## Console compare with rules
+
+```
+qtjsondiff --compare [--rules <file>] [--rule-set <name>] [--format text|json]
+                     [--one-way] [--show-ignored] [-q]
+                     (LEFT RIGHT | --pairs <file>)
+```
+
+Runs without a window (also over ssh and in CI, no display needed). `LEFT` and `RIGHT` are two files, or two folders: their `*.json` files are paired by their path inside the folder, a file on one side only is reported. `--pairs` takes a file of `left<TAB>right` lines (relative paths are taken from the list file's folder, `#` starts a comment).
+
+Exit code: `0` all pairs equal, `1` differences, `2` error (bad arguments, unreadable rules or JSON).
+
+```bash
+qtjsondiff --compare --rules comparerules.json expected/ actual/
+qtjsondiff --compare --rules comparerules.json --format json a.json b.json > result.json
+```
+
+`--rule-set` uses one rule set for every pair; without it each pair takes the message's `data.type` when the rules have such a set, else `default`, else no rules. `--one-way` doesn't look for keys missing on the left. `--show-ignored` lists what the rules hid (rules version 2).
+
+## Compare rules
+
+The compare list and the console compare read the same rules file: rule sets by name, each maps a path to what is allowed there.
+
+```json
+{
+    "version": 2,
+    "rules": {
+        "default": {
+            "[x].data.cometdCreateTimestamp": { "ignoreValue": true, "description": "set by CometD for every push" },
+            "[x].data.optional": { "ignoreExistence": true },
+            "[x].data.price": { "canBeNull": true },
+            "[x].data.events": { "matchBy": "id" }
+        },
+        "event": { "$extends": "default", "[x].data.meta": { "skip": true } }
+    }
+}
+```
+
+| Flag | Meaning |
+|---|---|
+| `skip` | don't compare it, nor anything inside |
+| `ignoreValue` | a different value is not a difference |
+| `ignoreExistence` | missing on one side is not a difference |
+| `ignoreArrObjSize` | a different array (version 1: also object) size is not a difference |
+| `canBeNull`, `canBeString`, `canBeNumber`, `canBeBool` | the type may be this one instead |
+| `matchBy` (version 2) | pair the array's objects by this key, not by position |
+| `description` | shown with what the rule hid |
+
+**Version 2** (`"version": 2`): paths are plain, `key.sub[3]`; in a rule `[x]` is any index and `*` any key (a key holding `.`, `[`, `*` or `\` gets a `\` before it). One pass names each missing key once and nothing twice. Every matching rule applies and a rule on an object or array reaches everything inside it. `canBe*` works for either side, so one `canBeNull` covers null on the left and on the right. `"$extends"` takes the rules of other sets.
+
+**Version 1** (no `"version"`, the format of qtgwclient's `comparerules.json`) works as before: the path has the type of every step, `[0](Object).data(Object).ts(Double)`, `[x]` is any index, and the second pass (keys missing in json1) reports again with a `$ErrorKey$` mark.
 
 ## Comparison modes
 

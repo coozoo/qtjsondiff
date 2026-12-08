@@ -10,4 +10,10 @@ SUBDIRS = \
     engine \
     search \
     httprequest \
-    releasecheck
+    releasecheck \
+    mainwindow \
+    cli \
+    rulecompare \
+    rulecli \
+    comparelist \
+    rulesv2

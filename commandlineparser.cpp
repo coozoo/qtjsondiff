@@ -12,6 +12,11 @@ CommandLineParser::CommandLineParser(QObject *parent): QObject(parent)
 
 CliAppMode CommandLineParser::parse()
 {
+    return parse(qApp->arguments());
+}
+
+CliAppMode CommandLineParser::parse(const QStringList &arguments)
+{
     QStringList styles_list=QStyleFactory::keys();
     QString styles_Str="";
     for (QStringList::iterator it = styles_list.begin();it != styles_list.end(); ++it)
@@ -19,7 +24,8 @@ CliAppMode CommandLineParser::parse()
             styles_Str.append(*it +"\n");
     }
     QCommandLineParser parser;
-    parser.setApplicationDescription(tr("JSON files display and diff tool."));
+    parser.setApplicationDescription(tr("JSON files display and diff tool.\n"
+                                         "Console compare with rules: --compare --help"));
     QCommandLineOption helpOption = parser.addHelpOption();
     QCommandLineOption versionOption = parser.addVersionOption();
     //it will not overwrite default qt argument. I will just list them
@@ -88,7 +94,7 @@ CliAppMode CommandLineParser::parse()
                                     "two files for the diff. No file opens plain gui."),
                                  "[file, [file]]");
 
-    if (!parser.parse(qApp->arguments())) {
+    if (!parser.parse(arguments)) {
         qCritical() << parser.errorText();
         parser.showHelp(1);
     }
