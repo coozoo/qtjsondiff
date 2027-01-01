@@ -40,7 +40,9 @@ to_native() {
 }
 
 cd "$HERE"
-"$MAKENSIS" -V2 \
+# the script is UTF-8 (its Ukrainian texts); without a byte order mark makensis would read it in
+# the Windows code page and show them garbled
+"$MAKENSIS" -V2 -INPUTCHARSET UTF8 \
     -DVERSION="$VERSION" -DFILEVERSION="$FILEVERSION" \
     -DSOURCE="$(to_native "$SOURCE")" \
     -DUNINSTALL_LIST="$(to_native "$LIST")" \

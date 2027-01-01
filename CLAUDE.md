@@ -38,8 +38,25 @@ QJsonDiff          qjsondiff.{h,cpp}      QWidget: hosts two
                                           Path" mode toggle. Owns the
                                           comparison algorithm.
 
+QJsonCompareList   qjsoncomparelist.{h,cpp}  QWidget: log of rule based
+                                          compares (rows, differences,
+                                          rules bar, rule creator, own
+                                          QJsonDiff for the selected pair).
+
+JsonRuleCompare    jsonrulecompare.{h,cpp}   QtCore: compare two JSON texts
+                   jsonrulecompare_v2.cpp    with a rules file (comparerules
+                                          .json). Version 1 output is kept
+                                          word for word;
+                                          version 2 in its own file.
+
+RuleCompareCli     rulecomparecli.{h,cpp}  `qtjsondiff --compare`, runs on
+                                          QCoreApplication before any
+                                          QApplication; folder pairing.
+
 MainWindow         mainwindow.{h,cpp,ui}  Demo shell, tab widget, menus,
                                           preferences dialog.
+AppTabs            apptabs.{h,cpp}        Added tabs (tree/diff/list); the
+                                          two .ui tabs are pinned.
 ```
 
 `DiffColorType` lives in `preferences/preferences.h`:
@@ -119,7 +136,9 @@ make check         # builds tests under tests-shadow/ and runs them
 `qtjsondiff.pro` and:
 1. Creates `$OUT_PWD/tests-shadow/` (a subdir of the current build dir).
 2. Runs `qmake6 <src>/tests/tests.pro` in there.
-3. Builds and runs both test binaries under `QT_QPA_PLATFORM=offscreen`.
+3. Builds and runs every test binary under `QT_QPA_PLATFORM=offscreen`.
+   A new test dir goes into `tests/tests.pro` **and** into the
+   `check.commands` list of `qtjsondiff.pro`.
 
 The CI workflow that exercises tests is `.github/workflows/tests.yml`
 (ubuntu-latest, separate from `build_all.yml`).
@@ -192,6 +211,12 @@ practical, raise it before introducing the dependency.
   change the public API, update `README.md` in the same commit.
 - **Don't make edit features mandatory.** Keep `setEditable(false)`
   the default; the diff view stays read-only.
+- **Settings keys are a contract.** The two .ui tabs keep their old
+  keys (`Saved_Paths/*`, `active_tab_index`, `Compare/*`); added tabs
+  live under `Tabs/extra` only. `tests/mainwindow` pins this.
+- **Rules version 1 output must not change** (other tools read it):
+  `tests/rulecompare` pins it word for word. Change
+  rules behaviour only in version 2 (`jsonrulecompare_v2.cpp`).
 - **Compare algorithm is being refactored** into a separate,
   threadable class with progress reporting. New tests in
   `tests/test_compare.cpp` are deliberately black-box (assert on
@@ -228,6 +253,10 @@ Local builds, artifacts and distro packages never ask.
 - `jsonsyntaxhighlighter.{h,cpp}` — plaintext view highlighter
 - `commandlineparser.{h,cpp}` — CLI entry
 - `mainwindow.{h,cpp,ui}` — demo shell
+- `apptabs.{h,cpp}` — added tabs, their saving
+- `qjsoncomparelist.{h,cpp}` — compare list widget
+- `jsonrulecompare.{h,cpp}`, `jsonrulecompare_v2.cpp` — rule based compare
+- `rulecomparecli.{h,cpp}` — console compare
 - `preferences/` — singleton, dialog, shortcut delegate, defaults
 - `update/` — release check against GitHub, AppImage self-update
   (same code as androidprocmon / trackrideviz; keep them in step)

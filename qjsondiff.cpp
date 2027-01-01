@@ -1264,7 +1264,7 @@ bool QJsonDiff::deleteRightSelection()
 
 void QJsonDiff::onLeftModelDataChanged(const QModelIndex &topLeft,
                                        const QModelIndex &bottomRight,
-                                       const QList<int> &roles)
+                                       const QVector<int> &roles)
 {
     Q_UNUSED(bottomRight);
     Q_UNUSED(roles);
@@ -1273,7 +1273,7 @@ void QJsonDiff::onLeftModelDataChanged(const QModelIndex &topLeft,
 
 void QJsonDiff::onRightModelDataChanged(const QModelIndex &topLeft,
                                         const QModelIndex &bottomRight,
-                                        const QList<int> &roles)
+                                        const QVector<int> &roles)
 {
     Q_UNUSED(bottomRight);
     Q_UNUSED(roles);

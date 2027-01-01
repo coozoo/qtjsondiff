@@ -40,6 +40,8 @@ public:
     CommandLineParser(QObject *parent = 0);
 
     CliAppMode parse();
+    //! Same as parse(), on a given argument list (argv[0] first)
+    CliAppMode parse(const QStringList &arguments);
     //! Files given from CLI
     QStringList files() { return mArgs; }
 

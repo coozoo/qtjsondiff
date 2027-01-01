@@ -1,0 +1,25 @@
+{
+	"version": 2,
+	"rules":
+	{
+		"default":
+		{
+			"[x].data.createdTimestamp":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true
+			},
+			"[x].data.storedTimestamp":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true
+			},
+			"[x].data.receivedTimestamp":
+			{
+				"description":"set by the server for every message",
+				"ignoreValue":true,
+				"canBeNull":true
+			}
+		}
+	}
+}
