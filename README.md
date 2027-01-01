@@ -2,6 +2,8 @@
 
 # QT JSON diff
 
+**[Download page](https://coozoo.github.io/qtjsondiff/)**: the newest version for your system in one click.
+
 ## Contents
 
 * [Summary](#summary)
@@ -123,7 +125,7 @@ xattr -dr com.apple.quarantine /Applications/qtjsondiff.app
 codesign --force --deep --sign - /Applications/qtjsondiff.app
 ```
 
-You can find all of above in release section.
+You can find all of above in release section, and the [download page](https://coozoo.github.io/qtjsondiff/) picks the one for your system.
 
 ### Updates
 

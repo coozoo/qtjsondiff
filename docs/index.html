@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qt JSON diff</title>
+<meta name="description" content="A tree viewer for JSON and a side-by-side diff of two JSON documents, fast with big files: for Linux, Windows and macOS.">
+<!-- GitHub Pages serves docs/ alone: the pictures come from the repository's images/, as the
+     metainfo file has them -->
+<link rel="icon" href="https://raw.githubusercontent.com/coozoo/qtjsondiff/main/images/qtjsondiff.png">
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1c2026;
+  --muted: #5a6270;
+  --line: #dde1e7;
+  --accent: #1f6feb;
+  --accent-text: #ffffff;
+  --code: #eef1f5;
+  /* the program's default diff colors, Identical, Moderate, Huge and NotPresent, with its alpha */
+  --same: rgba(0, 100, 0, 0.3);
+  --moderate: rgba(255, 255, 0, 0.3);
+  --huge: rgba(255, 0, 0, 0.3);
+  --missing: rgba(192, 192, 192, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216;
+    --surface: #181c22;
+    --text: #e6e9ee;
+    --muted: #9aa3b0;
+    --line: #2a3039;
+    --accent: #4a8df8;
+    --accent-text: #0b0e12;
+    --code: #222831;
+    --same: rgba(40, 160, 40, 0.3);
+    --moderate: rgba(255, 255, 0, 0.22);
+    --huge: rgba(255, 60, 60, 0.32);
+    --missing: rgba(160, 160, 160, 0.25);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+}
+main, footer { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--accent); }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 0.9em; }
+
+header { text-align: center; padding: 56px 0 24px; }
+header img { width: 96px; height: 96px; }
+h1 { font-size: 2.4rem; margin: 12px 0 4px; letter-spacing: -0.02em; }
+.tagline { font-size: 1.2rem; color: var(--muted); margin: 0 auto; max-width: 620px; }
+
+.download { text-align: center; margin: 28px 0 8px; }
+.suggested {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.suggested small { display: block; font-weight: 400; font-size: 0.85rem; opacity: 0.85; }
+.version { color: var(--muted); font-size: 0.9rem; margin: 10px 0 0; }
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.others a {
+  display: block;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.others a:hover, .others a:focus-visible { border-color: var(--accent); }
+
+figure { margin: 40px 0; }
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+figcaption { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+
+h2 { font-size: 1.5rem; margin: 48px 0 16px; }
+h3 { font-size: 1.1rem; margin: 0 0 6px; }
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.features li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.features b { display: block; margin-bottom: 4px; }
+.features span { color: var(--muted); font-size: 0.95rem; }
+
+pre {
+  background: var(--code);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+  margin: 8px 0;
+}
+pre code { font-size: inherit; }
+
+/* the examples */
+.example {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin: 0 0 20px;
+}
+.example > p { margin: 0 0 10px; color: var(--muted); }
+.example .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.example .label { font-size: 0.85rem; color: var(--muted); margin: 10px 0 0; }
+.comment { color: var(--muted); }
+
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 4px 0 12px; }
+.toggle button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.toggle button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tree { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 0.9rem; }
+.tree div {
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr 1fr;
+  padding: 3px 10px;
+  min-height: 1.9em;
+  white-space: nowrap;
+}
+.tree .head { font-weight: 600; font-size: 0.8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.tree span { overflow: hidden; text-overflow: ellipsis; }
+.tree .i1 span:first-child { padding-left: 14px; }
+.tree .i2 span:first-child { padding-left: 28px; }
+.same { background: var(--same); }
+.moderate { background: var(--moderate); }
+.huge { background: var(--huge); }
+.missing { background: var(--missing); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+.explain { margin: 12px 0 0; font-size: 0.95rem; }
+
+.repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.repos h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.repos > div { scroll-margin-top: 24px; border-radius: 10px; }
+/* the one the button or a link jumped to */
+.repos > div:target { outline: 2px solid var(--accent); outline-offset: 6px; }
+
+.ukraine {
+  margin: 48px 0 0;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.ukraine h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.ukraine p { margin: 0; }
+
+footer { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 40px 16px 48px; }
+
+@media (max-width: 560px) {
+  .diff { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="https://raw.githubusercontent.com/coozoo/qtjsondiff/main/images/qtjsondiff.png" alt="">
+    <h1>Qt JSON diff</h1>
+    <p class="tagline">View and compare JSON documents side by side, even the big ones that make online viewers hang.</p>
+  </header>
+
+  <section class="download" aria-label="Download">
+    <!-- the button and the list are filled for the visitor's system and the newest release by the
+         script below; without it they lead to the releases page -->
+    <a class="suggested" id="suggested" href="https://github.com/coozoo/qtjsondiff/releases/latest">
+      <span id="suggested-label">Download</span><small id="suggested-note">from the releases page</small>
+    </a>
+    <p class="version" id="version">Free and open source, MIT</p>
+    <ul class="others" id="others">
+      <li><a data-os="linux" href="https://github.com/coozoo/qtjsondiff/releases/latest/download/Qt_JSON_diff-x86_64.AppImage">Linux AppImage</a></li>
+      <li><a data-os="fedora" href="#fedora">Fedora, RHEL</a></li>
+      <li><a data-os="ubuntu" href="#ubuntu">Ubuntu</a></li>
+      <li><a data-asset="_amd64\.deb$" href="https://github.com/coozoo/qtjsondiff/releases/latest">Linux .deb</a></li>
+      <li><a data-os="windows" data-asset="_WIN64_setup\.exe$" href="https://github.com/coozoo/qtjsondiff/releases/latest">Windows installer</a></li>
+      <li><a data-asset="_WIN64\.zip$" href="https://github.com/coozoo/qtjsondiff/releases/latest">Windows zip</a></li>
+      <li><a data-os="mac" data-asset="\.dmg$" href="https://github.com/coozoo/qtjsondiff/releases/latest">macOS</a></li>
+      <li><a href="https://github.com/coozoo/qtjsondiff/releases">All releases</a></li>
+    </ul>
+  </section>
+
+  <figure>
+    <img src="https://user-images.githubusercontent.com/25594311/104792301-9b805a80-57a6-11eb-8cd5-eae3e7ceb78d.png"
+         alt="Qt JSON diff comparing two JSON documents: two trees side by side, the differences colored">
+    <figcaption>Two documents compared: what differs is colored, both sides scroll and select together</figcaption>
+  </figure>
+
+  <h2>What it does</h2>
+  <ul class="features">
+    <li><b>Made for big JSON</b><span>Megabytes of JSON open, compare and scroll where online
+      viewers give up. The compare runs in the background and can be cancelled.</span></li>
+    <li><b>Side by side, in sync</b><span>Differences colored, the two trees scrolled and selected
+      together, in a tree or as formatted text, with search in both.</span></li>
+    <li><b>Arrays by content</b><span>Smart Array pairs reordered items, by their content or by a
+      key such as <code>id</code>; an item on one side only gets a ghost row on the other.</span></li>
+    <li><b>From files, URLs or the clipboard</b><span>Paste JSON, open a file, or request a URL
+      with the method, headers and body of a <i>Copy as cURL</i> from the browser.</span></li>
+    <li><b>Rules for what doesn't count</b><span>Timestamps, keys that may be missing, values that
+      may be null: a compare list and a console compare for CI, with exit codes.</span></li>
+    <li><b>Edit and resolve</b><span>Change keys, types and values, push a difference from one side
+      to the other, copy paths in <code>jq</code> form and subtrees as plain or pretty JSON.</span></li>
+  </ul>
+
+  <h2>Examples</h2>
+
+  <div class="example">
+    <h3>Arrays that shifted</h3>
+    <p>One item added in the middle. By position, everything after it looks different; with
+      Smart Array the same items pair up again.</p>
+    <div class="toggle" role="group" aria-label="Smart Array">
+      <button type="button" id="smart-off" aria-pressed="true">Smart Array off</button>
+      <button type="button" id="smart-on" aria-pressed="false">Smart Array on</button>
+    </div>
+    <!-- the rows of both trees are built by the script below from the two pairings -->
+    <div class="diff">
+      <div class="tree" id="tree-left" aria-label="Left document"></div>
+      <div class="tree" id="tree-right" aria-label="Right document"></div>
+    </div>
+    <ul class="legend">
+      <li><i class="same"></i>Identical</li>
+      <li><i class="moderate"></i>Something inside differs</li>
+      <li><i class="huge"></i>Different</li>
+      <li><i class="missing"></i>On one side only</li>
+    </ul>
+    <p class="explain" id="smart-explain"></p>
+  </div>
+
+  <div class="example">
+    <h3>Compare in CI, with rules</h3>
+    <p>The server sets a new timestamp every time, the price may come as <code>null</code> and the
+      items may come in any order. The rules say so, and only the real change is left.</p>
+    <div class="cols">
+      <div>
+        <p class="label">expected/order.json</p>
+<pre><code>{ "data": { "type": "order", "id": 1042,
+  "createdTimestamp": "2026-12-30T10:00:00Z",
+  "price": 19.9, "status": "paid",
+  "items": [ { "id": "A1", "qty": 1 },
+             { "id": "B7", "qty": 2 } ] } }</code></pre>
+      </div>
+      <div>
+        <p class="label">actual/order.json</p>
+<pre><code>{ "data": { "type": "order", "id": 1042,
+  "createdTimestamp": "2027-01-01T08:12:45Z",
+  "price": null, "status": "shipped",
+  "items": [ { "id": "B7", "qty": 2 },
+             { "id": "A1", "qty": 1 } ] } }</code></pre>
+      </div>
+    </div>
+    <p class="label">rules.json</p>
+<pre><code>{
+    "version": 2,
+    "rules": {
+        "default": {
+            "data.createdTimestamp": { "ignoreValue": true, "description": "set by the server" },
+            "data.price": { "canBeNull": true },
+            "data.items": { "matchBy": "id" }
+        }
+    }
+}</code></pre>
+    <p class="label">No window needed, also over ssh: folders are paired file by file</p>
+<pre><code>$ qtjsondiff --compare --rules rules.json --show-ignored expected/ actual/
+DIFFERENT  order.json (rule set: default)
+    Values are different: data.status; json1: paid; json2: shipped
+    Ignored (ignoreValue): Values are different: data.createdTimestamp; json1: 2026-12-30T10:00:00Z; json2: 2027-01-01T08:12:45Z [set by the server]
+    Ignored (canBe): Types are different: data.price; json1: Double; json2: Null
+Pairs: 1, equal: 0, different: 1, missing: 0, errors: 0
+$ echo $?
+1</code></pre>
+    <p class="explain">Exit code <code>0</code> when all pairs are equal, <code>1</code> on
+      differences, <code>2</code> on an error. <code>--format json</code> writes the result for
+      other tools. In the window, the compare list reads the same rules, and a right click on a
+      difference makes a rule for it.</p>
+  </div>
+
+  <div class="example">
+    <h3>Two API responses, straight from the command line</h3>
+    <p>Each side can be requested its own way: the text of <i>Copy as cURL</i> from the browser's
+      developer tools works as it is.</p>
+<pre><code><span class="comment"># the same endpoint on production and staging, each with its saved request</span>
+qtjsondiff --config-left-file  ~/api/prod.curl \
+           --config-right-file ~/api/staging.curl \
+           https://prod.example.com/api/orders/1042 \
+           https://staging.example.com/api/orders/1042
+
+<span class="comment"># two POSTs with different bodies</span>
+qtjsondiff \
+  --config-left  "curl -X POST -H 'Content-Type: application/json' --data-raw '{\"user\":\"alice\"}'" \
+  --config-right "curl -X POST -H 'Content-Type: application/json' --data-raw '{\"user\":\"bob\"}'" \
+  https://httpbin.org/post https://httpbin.org/post
+
+<span class="comment"># or just two files</span>
+qtjsondiff before.json after.json</code></pre>
+  </div>
+
+  <h2>From your system's packages</h2>
+  <div class="repos">
+    <div id="fedora">
+      <h3>Fedora, RHEL, CentOS (<a href="https://copr.fedorainfracloud.org/coprs/yura/QTjsonDiff/">Copr</a>)</h3>
+      <pre><code>sudo dnf copr enable yura/QTjsonDiff
+sudo dnf install qtjsondiff</code></pre>
+    </div>
+    <div id="ubuntu">
+      <h3>Ubuntu (<a href="https://launchpad.net/~coozoo/+archive/ubuntu/qtjsondiff">PPA</a>)</h3>
+      <pre><code>sudo add-apt-repository ppa:coozoo/qtjsondiff
+sudo apt install qtjsondiff</code></pre>
+    </div>
+  </div>
+  <p>The AppImage and the Windows installer update themselves. On macOS the downloaded app has to
+    be allowed to run first, see the
+    <a href="https://github.com/coozoo/qtjsondiff#installation">installation notes</a>.
+    The two widgets, the tree and the diff, can also be <a href="https://github.com/coozoo/qtjsondiff#integrate-it-to-your-application">built into your own Qt program</a>.</p>
+
+  <section class="ukraine">
+    <h2>🇺🇦 Support Ukraine</h2>
+    <p>If this program is useful to you, please consider helping Ukraine's defenders through
+      <a href="https://github.com/coozoo/qtjsondiff#support-ukraine">Come Back Alive</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <a href="https://github.com/coozoo/qtjsondiff">Source code on GitHub</a> ·
+  <a href="https://github.com/coozoo/qtjsondiff/issues">Report a problem</a> ·
+  MIT
+</footer>
+
+<script>
+(() => {
+  // the Smart Array example: left [A, B, C, D], right [A, B, X, C, D]. Each row is
+  // [left value, right value, color]; null is a row the side has not got, '' a ghost row.
+  const pairings = {
+    off: {
+      rows: [['A', 'A', 'same'], ['B', 'B', 'same'], ['C', 'X', 'huge'], ['D', 'C', 'huge'], [null, 'D', 'missing']],
+      explain: 'By position: C meets X and D meets C, and the right side\'s D is left over. Three of five items flagged, though every letter is on both sides.'
+    },
+    on: {
+      rows: [['A', 'A', 'same'], ['B', 'B', 'same'], ['', 'X', 'missing'], ['C', 'C', 'same'], ['D', 'D', 'same']],
+      explain: 'By content: A, B, C and D pair with themselves. X is the one new item, and a ghost row on the left keeps the pairs on the same lines.'
+    }
+  };
+  const row = (cls, cells) => {
+    const div = document.createElement('div');
+    div.className = cls;
+    for (const text of cells) {
+      const span = document.createElement('span');
+      span.textContent = text;
+      div.append(span);
+    }
+    return div;
+  };
+  const show = mode => {
+    const { rows, explain } = pairings[mode];
+    for (const [side, i] of [['left', 0], ['right', 1]]) {
+      const tree = document.getElementById('tree-' + side);
+      const count = rows.filter(r => r[i]).length;
+      tree.replaceChildren(
+        row('head', ['Key', 'Type', 'Value']),
+        row('moderate', ['root', 'Object', '']),
+        row('moderate i1', ['arr', 'Array', `[${count}]`]),
+        ...rows.map((r, n) => {
+          const value = r[i];
+          if (value === null) return row('i2', ['', '', '']);
+          if (value === '') return row('missing i2', ['', '', '']);
+          const index = rows.slice(0, n).filter(x => x[i]).length;
+          return row(r[2] + ' i2', [String(index), 'String', value]);
+        }));
+    }
+    document.getElementById('smart-explain').textContent = explain;
+    document.getElementById('smart-off').setAttribute('aria-pressed', mode === 'off');
+    document.getElementById('smart-on').setAttribute('aria-pressed', mode === 'on');
+  };
+  document.getElementById('smart-off').addEventListener('click', () => show('off'));
+  document.getElementById('smart-on').addEventListener('click', () => show('on'));
+  show('off');
+})();
+
+(() => {
+  const ua = navigator.userAgent;
+  const platform = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') + ' ' + ua;
+  // Android says Linux too, and an iPad says it is a Mac: the order matters
+  const os = /Android/i.test(ua) ? 'android'
+    : /iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) ? 'ios'
+    : /Win/i.test(platform) ? 'windows'
+    : /Mac/i.test(platform) ? 'mac'
+    : /Linux|X11|CrOS/i.test(platform) ? 'linux'
+    : '';
+  // a distribution only some browsers name (Firefox as Fedora and Ubuntu build it): there the
+  // system's packages come before the AppImage. Mint takes Ubuntu's PPA.
+  const distro = os !== 'linux' ? '' : /Fedora/i.test(ua) ? 'fedora' : /Ubuntu|Mint/i.test(ua) ? 'ubuntu' : '';
+  const names = { fedora: 'on Fedora, from Copr', ubuntu: 'on Ubuntu, from the PPA',
+    linux: 'for Linux (AppImage)', windows: 'for Windows', mac: 'for macOS' };
+
+  const suggested = document.getElementById('suggested');
+  const note = document.getElementById('suggested-note');
+  const links = [...document.querySelectorAll('#others a')];
+
+  const suggest = () => {
+    const link = links.find(a => a.dataset.os === (distro || os));
+    if (!link) {
+      if (os === 'ios' || os === 'android') note.textContent = 'it is a desktop program: pick one below';
+      return;
+    }
+    suggested.href = link.href;
+    note.textContent = names[distro || os];
+    if (distro) document.getElementById('suggested-label').textContent = 'Install';
+    link.parentElement.hidden = true;  // it is the big button
+  };
+
+  // the file names carry the version and the build time: the newest release says what they are.
+  // Both macOS and Windows have a .zip, so the endings are patterns.
+  fetch('https://api.github.com/repos/coozoo/qtjsondiff/releases/latest')
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(release => {
+      for (const a of links) {
+        const ending = a.dataset.asset && new RegExp(a.dataset.asset);
+        const asset = ending && release.assets.find(x => ending.test(x.name));
+        if (asset) a.href = asset.browser_download_url;
+      }
+      const version = String(release.tag_name || '').split('-')[0];
+      if (version) document.getElementById('version').textContent = `Version ${version} · free and open source, MIT`;
+    })
+    .catch(() => {})
+    .finally(suggest);
+})();
+</script>
+</body>
+</html>
