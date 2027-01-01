@@ -36,6 +36,7 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.99" date="2027-01-01"/>
     <release version="0.98" date="2026-12-06"/>
   </releases>
 </component>

@@ -19,7 +19,7 @@
 #include <cstdio>
 #endif
 
-const QString APP_VERSION = "0.98";
+const QString APP_VERSION = "0.99";
 
 void qtJsonDiffLogger(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
