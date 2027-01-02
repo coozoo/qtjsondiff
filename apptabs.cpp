@@ -11,8 +11,10 @@
 #include <QJsonDocument>
 #include <QMenu>
 #include <QSettings>
+#include <QStyle>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QToolButton>
 
 namespace
 {
@@ -99,6 +101,26 @@ void AppTabs::hideCloseButton(int index)
     }
 }
 
+// Qt's own close button paints nothing on tabs at the side (East, West): a
+// tool button with the style's icon shows wherever the tabs are.
+void AppTabs::addCloseButton(QWidget *tabPage)
+{
+    QTabBar *bar = mTabs->tabBar();
+    const int index = mTabs->indexOf(tabPage);
+    const auto side = QTabBar::ButtonPosition(
+        bar->style()->styleHint(QStyle::SH_TabBar_CloseButtonPosition, nullptr, bar));
+    hideCloseButton(index);
+    auto *button = new QToolButton(bar);
+    button->setIcon(bar->style()->standardIcon(QStyle::SP_TabCloseButton, nullptr, bar));
+    button->setIconSize(QSize(12, 12));
+    button->setFixedSize(16, 16);
+    button->setAutoRaise(true);
+    button->setToolTip(tr("Close tab"));
+    button->setObjectName(QStringLiteral("tabClose_toolButton"));
+    connect(button, &QToolButton::clicked, this, [this, tabPage]() { closeTab(mTabs->indexOf(tabPage)); });
+    bar->setTabButton(index, side, button);
+}
+
 QString AppTabs::nextTitle(Kind kind) const
 {
     int count = 0;
@@ -149,7 +171,9 @@ int AppTabs::addTab(Kind kind, const QString &title)
         tabPage->setProperty(kWidget, QVariant::fromValue<QObject *>(diff));
     }
     const QString shown = title.isEmpty() ? nextTitle(kind) : title;
-    return mTabs->addTab(tabPage, shown);
+    const int index = mTabs->addTab(tabPage, shown);
+    addCloseButton(tabPage);
+    return index;
 }
 
 bool AppTabs::closeTab(int index)

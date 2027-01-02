@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QSignalSpy>
 #include <QListView>
+#include <QSplitter>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QToolButton>
@@ -329,6 +330,38 @@ private slots:
         QVERIFY(button->font().bold());
         list->setRuleSet("strict");
         QCOMPARE(button->text(), QStringLiteral("Rules: my.json (strict)"));
+    }
+
+    void diffHasItsFileLine()
+    {
+        QWidget page;
+        auto *list = new QJsonCompareList(&page);
+        page.show();
+        QVERIFY(list->diffView()->left_cont->filePath_lineEdit->isVisible());
+        QVERIFY(list->diffView()->right_cont->filePath_lineEdit->isVisible());
+    }
+
+    void doubleClickOnASplitterHidesTheSmallerSide()
+    {
+        QWidget page;
+        new QJsonCompareList(&page);
+        page.resize(900, 700);
+        page.show();
+        // the rows and differences above, the pair below; rows beside differences
+        auto *main = page.findChild<QSplitter *>(QString(), Qt::FindDirectChildrenOnly);
+        QVERIFY(main);
+        auto *top = qobject_cast<QSplitter *>(main->widget(0));
+        QVERIFY(top);
+        for (QSplitter *splitter : {main, top})
+        {
+            const QList<int> before = splitter->sizes();
+            QVERIFY(!before.contains(0));
+            const int smaller = before.at(0) <= before.at(1) ? 0 : 1;
+            QTest::mouseDClick(splitter->handle(1), Qt::LeftButton);
+            QCOMPARE(splitter->sizes().at(smaller), 0);
+            QTest::mouseDClick(splitter->handle(1), Qt::LeftButton);
+            QCOMPARE(splitter->sizes(), before);
+        }
     }
 };
 

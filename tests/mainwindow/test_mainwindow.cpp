@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QToolButton>
 
 #include "mainwindow.h"
 #include "qjsoncomparelist.h"
@@ -175,6 +176,26 @@ private slots:
         QCOMPARE(tabs(w)->count(), 3);
         QCOMPARE(tabs(w)->tabText(2), QStringLiteral("Mine"));
         QVERIFY(!t->closeTab(7));
+    }
+
+    // Qt's own close button paints nothing on tabs at the side
+    void addedTabsHaveACloseButtonAtTheSide()
+    {
+        MainWindow w;
+        tabs(w)->setTabPosition(QTabWidget::East);
+        AppTabs *t = w.tabs();
+        const int list = t->addTab(AppTabs::Kind::List);
+        QTabBar *bar = tabs(w)->tabBar();
+        QToolButton *button = nullptr;
+        for (QTabBar::ButtonPosition side : {QTabBar::LeftSide, QTabBar::RightSide})
+            if (auto *b = qobject_cast<QToolButton *>(bar->tabButton(list, side)))
+                button = b;
+        QVERIFY(button);
+        QVERIFY(!button->icon().isNull());
+        t->addTab(AppTabs::Kind::Tree);
+        button->click();
+        QCOMPARE(tabs(w)->count(), 3);
+        QVERIFY(t->treeAt(2));
     }
 
     void editModeReachesAddedTabs()

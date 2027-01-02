@@ -78,6 +78,7 @@ private:
     void askRename(int index);
     void showTabMenu(const QPoint &pos);
     void hideCloseButton(int index);
+    void addCloseButton(QWidget *tabPage);
     QString nextTitle(Kind kind) const;
     void addNewTabActions(QMenu *menu);
 };

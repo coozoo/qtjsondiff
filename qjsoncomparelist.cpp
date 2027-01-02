@@ -23,6 +23,7 @@
 #include <QTextCursor>
 #include <QDesktopServices>
 #include <QDir>
+#include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -86,6 +87,43 @@ QToolButton *toolButton(QWidget *parent, const QString &themeIcon, const QString
     button->setAutoRaise(true);
     return button;
 }
+
+// A double click on a splitter's handle collapses the smaller side, the
+// next one brings back the sizes it had.
+class HandleToggle : public QObject
+{
+public:
+    explicit HandleToggle(QSplitter *splitter)
+        : QObject(splitter), mSplitter(splitter)
+    {
+        splitter->handle(1)->installEventFilter(this);
+        splitter->handle(1)->setToolTip(QCoreApplication::translate("QJsonCompareList",
+                                                                    "Double click to hide or show"));
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() != QEvent::MouseButtonDblClick)
+            return QObject::eventFilter(watched, event);
+        const QList<int> sizes = mSplitter->sizes();
+        if (sizes.contains(0))
+        {
+            mSplitter->setSizes(mRestore.isEmpty() ? QList<int>{1, 1} : mRestore);
+        }
+        else
+        {
+            mRestore = sizes;
+            const int total = sizes.at(0) + sizes.at(1);
+            mSplitter->setSizes(sizes.at(0) <= sizes.at(1) ? QList<int>{0, total} : QList<int>{total, 0});
+        }
+        return true;
+    }
+
+private:
+    QSplitter *mSplitter;
+    QList<int> mRestore;
+};
 }
 
 QJsonCompareList::QJsonCompareList(QWidget *parent)
@@ -176,16 +214,20 @@ QJsonCompareList::QJsonCompareList(QWidget *parent)
     mTopSplitter->addWidget(mDiffList);
     mTopSplitter->setStretchFactor(0, 3);
     mTopSplitter->setStretchFactor(1, 2);
+    new HandleToggle(mTopSplitter);
 
     mDiffHolder = new QWidget(host);
     mDiff = new QJsonDiff(mDiffHolder);
-    mDiff->setBrowseVisible(false);
+    mDiff->setBrowseVisible(true);
+    mDiff->loadJsonLeft(QStringLiteral("{}"));
+    mDiff->loadJsonRight(QStringLiteral("{}"));
 
     mMainSplitter = new QSplitter(Qt::Vertical, host);
     mMainSplitter->addWidget(mTopSplitter);
     mMainSplitter->addWidget(mDiffHolder);
     mMainSplitter->setStretchFactor(0, 1);
     mMainSplitter->setStretchFactor(1, 2);
+    new HandleToggle(mMainSplitter);
 
     auto *layout = new QVBoxLayout;
     layout->setContentsMargins(2, 2, 2, 2);
